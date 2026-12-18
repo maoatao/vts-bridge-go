@@ -12,15 +12,16 @@ import (
 )
 
 const (
-	receivingWindow = 1500 * time.Millisecond
-	historyEvery    = 200 * time.Millisecond
-	historyLength   = 150 // 30 seconds at historyEvery
-	maxLogEntries   = 60
+	receivingWindow   = 1500 * time.Millisecond
+	historyEvery      = 200 * time.Millisecond
+	historyLength     = 150 // 30 seconds at historyEvery
+	maxLogEntries     = 60
+	autoPortScanLimit = 100
 )
 
 var (
-	ErrPaused = errors.New("转发已暂停，请先开始转发")
-	ErrNoUDP  = errors.New("UDP 监听未运行，请先修正监听端口")
+	ErrNoUDP   = errors.New("UDP 监听未运行，请先修正监听端口")
+	ErrNoIOSIP = errors.New("请先填写并保存 iPhone 地址，再开始转发")
 )
 
 // UDPStatus describes the local UDP listener that receives iPhone packets.
@@ -87,16 +88,15 @@ type LogEntry struct {
 // Snapshot is everything the web dashboard needs for one refresh. It never
 // contains the authentication token.
 type Snapshot struct {
-	Config   PublicConfig   `json:"config"`
-	Enabled  bool           `json:"enabled"`
-	UDP      UDPStatus      `json:"udp"`
-	IOS      IOSStatus      `json:"ios"`
-	VTS      VTSStatus      `json:"vts"`
-	Input    InputStatus    `json:"input"`
-	Simulate bool           `json:"simulate"`
-	Params   []ParamValue   `json:"params"`
-	History  []HistoryPoint `json:"history"`
-	Logs     []LogEntry     `json:"logs"`
+	Config  PublicConfig   `json:"config"`
+	Enabled bool           `json:"enabled"`
+	UDP     UDPStatus      `json:"udp"`
+	IOS     IOSStatus      `json:"ios"`
+	VTS     VTSStatus      `json:"vts"`
+	Input   InputStatus    `json:"input"`
+	Params  []ParamValue   `json:"params"`
+	History []HistoryPoint `json:"history"`
+	Logs    []LogEntry     `json:"logs"`
 }
 
 // Bridge owns the UDP listener, the keep-alive request loop, the simulator and
@@ -106,14 +106,12 @@ type Snapshot struct {
 //   - frameMu protects the latest processed frame and the smoothing state and
 //     is never nested inside mu.
 type Bridge struct {
-	mu       sync.RWMutex
-	cfg      Config
-	enabled  bool
-	udp      UDPStatus
-	ios      IOSStatus
-	vts      VTSStatus
-	simulate bool
-
+	mu           sync.RWMutex
+	cfg          Config
+	enabled      bool
+	udp          UDPStatus
+	ios          IOSStatus
+	vts          VTSStatus
 	lastPacketAt int64
 	faceFound    bool
 	source       string
@@ -133,8 +131,6 @@ type Bridge struct {
 	runCtx    context.Context
 	runCancel context.CancelFunc
 	runWG     sync.WaitGroup
-	simCancel context.CancelFunc
-	simWG     sync.WaitGroup
 	udpConn   *net.UDPConn
 
 	frameMu   sync.Mutex
@@ -155,6 +151,9 @@ type Bridge struct {
 // callback to save Config back to disk.
 func NewBridge(cfg Config, onConfigChange func()) *Bridge {
 	cfg.Normalize()
+	if strings.TrimSpace(cfg.IOSIP) == "" {
+		cfg.Enabled = false
+	}
 	b := &Bridge{
 		cfg:            cfg,
 		enabled:        cfg.Enabled,
@@ -169,7 +168,7 @@ func NewBridge(cfg Config, onConfigChange func()) *Bridge {
 		now:            time.Now,
 		processor:      NewProcessor(cfg.Smoothing),
 	}
-	b.addLog("info", "GoRelay 已启动，控制台就绪")
+	b.addLog("info", "VTube Studio Bridge 已启动，服务就绪")
 	return b
 }
 
@@ -210,14 +209,19 @@ func (b *Bridge) Close() {
 	b.mu.Unlock()
 }
 
-// SetEnabled starts or pauses the bridge and persists the choice.
-func (b *Bridge) SetEnabled(on bool) {
+// SetEnabled starts or pauses the bridge and persists the choice. A fresh
+// config has no iPhone address and cannot be started until one is saved.
+func (b *Bridge) SetEnabled(on bool) error {
 	b.ctrl.Lock()
 	if on == b.Enabled() {
 		b.ctrl.Unlock()
-		return
+		return nil
 	}
 	if on {
+		if strings.TrimSpace(b.Config().IOSIP) == "" {
+			b.ctrl.Unlock()
+			return ErrNoIOSIP
+		}
 		b.mu.Lock()
 		b.cfg.Enabled = true
 		b.enabled = true
@@ -233,6 +237,7 @@ func (b *Bridge) SetEnabled(on bool) {
 	}
 	b.ctrl.Unlock()
 	b.notifyConfigChange()
+	return nil
 }
 
 // UpdateConfig validates cfg and applies it. If the bridge is running, all
@@ -250,6 +255,20 @@ func (b *Bridge) UpdateConfig(cfg Config) error {
 	running := b.enabled
 	b.mu.Unlock()
 
+	if running && strings.TrimSpace(cfg.IOSIP) == "" {
+		// Clearing the only target makes forwarding meaningless. Stop the
+		// loops and persist the paused state instead of running without data.
+		b.mu.Lock()
+		b.cfg.Enabled = false
+		b.enabled = false
+		b.mu.Unlock()
+		b.stopLoopsLocked()
+		b.addLog("info", "已清空 iPhone 地址，转发已暂停")
+		b.ctrl.Unlock()
+		b.notifyConfigChange()
+		return nil
+	}
+
 	if running {
 		b.startLocked()
 	} else {
@@ -264,40 +283,24 @@ func (b *Bridge) UpdateConfig(cfg Config) error {
 	return nil
 }
 
-// SetSimulate toggles the built-in 60 Hz demo source. It never contacts an
-// iPhone; it feeds the exact same mapping and smoothing path as UDP packets.
-func (b *Bridge) SetSimulate(on bool) error {
+// SetTheme stores the appearance preference without restarting the UDP or VTS
+// loops. Persistence is handled by the bridge's config-change callback.
+func (b *Bridge) SetTheme(theme string) error {
+	theme = strings.ToLower(strings.TrimSpace(theme))
+	if err := ValidateTheme(theme); err != nil {
+		return err
+	}
 	b.ctrl.Lock()
-	defer b.ctrl.Unlock()
-
-	b.mu.RLock()
-	currentlyOn := b.simulate
-	enabled := b.enabled
-	runCtx := b.runCtx
-	b.mu.RUnlock()
-	if currentlyOn == on {
-		return nil
-	}
-	if !on {
-		b.cancelSimLocked()
-		b.addLog("info", "已停止内置模拟输入")
-		return nil
-	}
-	if !enabled || runCtx == nil {
-		if !enabled {
-			return ErrPaused
-		}
-		return ErrNoUDP
-	}
-
-	ctx, cancel := context.WithCancel(runCtx)
 	b.mu.Lock()
-	b.simCancel = cancel
-	b.simulate = true
+	if b.cfg.Theme == theme {
+		b.mu.Unlock()
+		b.ctrl.Unlock()
+		return nil
+	}
+	b.cfg.Theme = theme
 	b.mu.Unlock()
-	b.simWG.Add(1)
-	go b.simLoop(ctx)
-	b.addLog("info", "已开启内置模拟输入（60 帧/秒，仅用于本机验证）")
+	b.ctrl.Unlock()
+	b.notifyConfigChange()
 	return nil
 }
 
@@ -312,9 +315,9 @@ func (b *Bridge) ResetAuth() {
 	b.mu.Unlock()
 	if running {
 		b.startLocked()
-		b.addLog("info", "已清除 VTS 授权令牌，正在重新请求授权")
+		b.addLog("info", "已清除 VTube Studio 授权令牌，正在重新请求授权")
 	} else {
-		b.addLog("info", "已清除 VTS 授权令牌，下次开始转发时会重新询问")
+		b.addLog("info", "已清除 VTube Studio 授权令牌，下次开始转发时会重新询问")
 	}
 	b.ctrl.Unlock()
 	b.notifyConfigChange()
@@ -339,7 +342,6 @@ func (b *Bridge) startLocked() {
 	b.udp = UDPStatus{Port: cfg.ListenPort}
 	b.ios = IOSStatus{IP: cfg.IOSIP, Port: cfg.IOSPort, Configured: cfg.IOSIP != ""}
 	b.vts = VTSStatus{Status: "connecting", Message: "正在连接 PC VTube Studio…"}
-	b.simulate = false
 	b.lastPacketAt = 0
 	b.faceFound = false
 	b.source = ""
@@ -361,22 +363,30 @@ func (b *Bridge) startLocked() {
 	b.txCount.Store(0)
 	b.invalidCount.Store(0)
 
-	conn, err := listenUDP(cfg.IOSIP, cfg.ListenPort)
+	conn, boundPort, err := listenUDP(cfg.IOSIP, cfg.ListenPort)
 	if err != nil {
 		detail := listenErrorMessage(cfg.ListenPort, err)
 		b.mu.Lock()
 		b.udp.Error = detail
-		b.vts = VTSStatus{Status: "error", Message: "UDP 监听失败，修正端口后重新保存"}
+		b.vts = VTSStatus{Status: "error", Message: "UDP 监听失败，请关闭占用端口的程序后重试"}
 		b.runID++
 		b.mu.Unlock()
 		b.addLog("error", "UDP 监听失败："+detail)
 		return
 	}
+	portChanged := boundPort != cfg.ListenPort
+	if portChanged {
+		b.addLog("info", fmt.Sprintf("本机监听端口 %d 已被占用，自动改用 %d", cfg.ListenPort, boundPort))
+		cfg.ListenPort = boundPort
+		b.mu.Lock()
+		b.cfg.ListenPort = boundPort
+		b.mu.Unlock()
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	b.mu.Lock()
 	b.udpConn = conn
-	b.udp = UDPStatus{Listening: true, Port: cfg.ListenPort}
+	b.udp = UDPStatus{Listening: true, Port: boundPort}
 	b.runCtx = ctx
 	b.runCancel = cancel
 	b.mu.Unlock()
@@ -390,7 +400,11 @@ func (b *Bridge) startLocked() {
 	if cfg.IOSIP == "" {
 		b.addLog("info", fmt.Sprintf("UDP 已监听 :%d；尚未设置 iPhone 地址，暂不请求数据", cfg.ListenPort))
 	} else {
-		b.addLog("info", fmt.Sprintf("转发已开启：UDP :%d → PC VTS（%s）", cfg.ListenPort, cfg.VTSURL))
+		b.addLog("info", fmt.Sprintf("转发已开启：UDP :%d → PC VTube Studio（%s）", cfg.ListenPort, cfg.VTSURL))
+	}
+	if portChanged {
+		// Persist the auto-selected port so the request packets and config agree.
+		b.notifyConfigChange()
 	}
 }
 
@@ -400,8 +414,6 @@ func (b *Bridge) stopLoopsLocked() {
 	b.mu.Lock()
 	b.runID++
 	b.mu.Unlock()
-
-	b.cancelSimLocked()
 
 	b.mu.Lock()
 	cancel := b.runCancel
@@ -417,13 +429,11 @@ func (b *Bridge) stopLoopsLocked() {
 		_ = conn.Close()
 	}
 	b.runWG.Wait()
-	b.simWG.Wait()
 
 	b.mu.Lock()
 	b.udp = UDPStatus{Port: b.cfg.ListenPort}
 	b.ios = IOSStatus{IP: b.cfg.IOSIP, Port: b.cfg.IOSPort, Configured: b.cfg.IOSIP != ""}
 	b.vts = VTSStatus{Status: "disabled"}
-	b.simulate = false
 	b.lastPacketAt = 0
 	b.faceFound = false
 	b.source = ""
@@ -444,19 +454,6 @@ func (b *Bridge) stopLoopsLocked() {
 	b.invalidCount.Store(0)
 }
 
-// cancelSimLocked must be called with b.ctrl held.
-func (b *Bridge) cancelSimLocked() {
-	b.mu.Lock()
-	cancel := b.simCancel
-	b.simCancel = nil
-	b.simulate = false
-	b.mu.Unlock()
-	if cancel != nil {
-		cancel()
-		b.simWG.Wait()
-	}
-}
-
 // addLog appends an event, collapsing the same message repeated within five
 // seconds. Never call it while holding b.mu.
 func (b *Bridge) addLog(level, text string) {
@@ -473,6 +470,26 @@ func (b *Bridge) addLog(level, text string) {
 	if len(b.logs) > maxLogEntries {
 		b.logs = append([]LogEntry(nil), b.logs[len(b.logs)-maxLogEntries:]...)
 	}
+	b.mu.Unlock()
+}
+
+// LogLine writes one event into the shared event list. It is used by the
+// desktop shell for firewall and config-path messages.
+func (b *Bridge) LogLine(level, text string) {
+	switch level {
+	case "info", "warn", "error":
+	default:
+		level = "info"
+	}
+	b.addLog(level, text)
+}
+
+// ClearLogs empties the event list. The next event continues the monotonic ID
+// sequence, which keeps frontend diffing simple.
+func (b *Bridge) ClearLogs() {
+	b.mu.Lock()
+	b.logs = make([]LogEntry, 0, 32)
+	b.logDedup = make(map[string]time.Time)
 	b.mu.Unlock()
 }
 
@@ -531,12 +548,11 @@ func (b *Bridge) Snapshot() Snapshot {
 	now := b.now()
 	b.mu.RLock()
 	s := Snapshot{
-		Config:   b.cfg.Public(),
-		Enabled:  b.enabled,
-		UDP:      b.udp,
-		IOS:      b.ios,
-		VTS:      b.vts,
-		Simulate: b.simulate,
+		Config:  b.cfg.Public(),
+		Enabled: b.enabled,
+		UDP:     b.udp,
+		IOS:     b.ios,
+		VTS:     b.vts,
 	}
 	lastPacketAt := b.lastPacketAt
 	faceFound := b.faceFound
@@ -580,22 +596,39 @@ func round1(v float64) float64 {
 }
 
 // listenUDP binds the wildcard address in the same address family as the
-// configured iPhone. Using udp4 for the normal IPv4 case keeps WriteToUDP
-// valid on every Windows 11 installation and avoids v6-only dual-stack
-// surprises. With no iPhone configured, IPv4 is the default so a local
-// simulator can still send to the listener.
-func listenUDP(iosIP string, port int) (*net.UDPConn, error) {
+// configured iPhone. If startPort is busy, it walks forward through consecutive
+// ports (the local port is hidden from the UI and the request packet always
+// carries the port we actually bound).
+func listenUDP(iosIP string, startPort int) (*net.UDPConn, int, error) {
+	end := startPort + autoPortScanLimit - 1
+	if end > 65535 {
+		end = 65535
+	}
+	var lastErr error
+	for port := startPort; port <= end; port++ {
+		conn, err := listenUDPAt(iosIP, port)
+		if err == nil {
+			return conn, port, nil
+		}
+		lastErr = err
+	}
+	if lastErr == nil {
+		lastErr = errors.New("没有可用的 UDP 端口")
+	}
+	return nil, 0, lastErr
+}
+
+func listenUDPAt(iosIP string, port int) (*net.UDPConn, error) {
 	if ip := net.ParseIP(iosIP); ip != nil && ip.To4() == nil {
 		return net.ListenUDP("udp6", &net.UDPAddr{IP: net.IPv6zero, Port: port})
 	}
 	return net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: port})
 }
 
-func listenErrorMessage(port int, err error) string {
-	text := strings.ToLower(err.Error())
-	if strings.Contains(text, "address already in use") ||
-		strings.Contains(text, "only one usage of each socket address") {
-		return fmt.Sprintf("端口 %d 已被占用，请更换本机监听端口并保存", port)
+func listenErrorMessage(startPort int, err error) string {
+	attempts := autoPortScanLimit
+	if remaining := 65536 - startPort; attempts > remaining {
+		attempts = remaining
 	}
-	return fmt.Sprintf("端口 %d 无法监听：%v", port, err)
+	return fmt.Sprintf("从端口 %d 起连续 %d 个端口均无法监听（%v）；请关闭占用端口的程序后重试", startPort, attempts, err)
 }

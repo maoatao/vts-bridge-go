@@ -12,7 +12,7 @@ import (
 const (
 	apiName    = "VTubeStudioPublicAPI"
 	apiVersion = "1.0"
-	appSentBy  = "GoRelay"
+	appSentBy  = "VTube Studio Bridge"
 )
 
 // Vec3 mirrors the {x,y,z} vectors in the iOS tracking payload.
@@ -100,7 +100,7 @@ func ensureJSONEOF(dec *json.Decoder) error {
 // IOSRequest is the official request packet from
 // DenchiSoft/VTubeStudioBlendshapeUDPReceiverTest:
 //
-//	{"messageType":"iOSTrackingDataRequest","time":2.5,"sentBy":"GoRelay","ports":[11125]}
+//	{"messageType":"iOSTrackingDataRequest","time":2.5,"sentBy":"VTube Studio Bridge","ports":[11125]}
 //
 // Note that VTube Studio expects time/sentBy/ports. The names timeInSeconds,
 // clientName and port found in some unofficial descriptions are not read by
@@ -177,5 +177,5 @@ type vtsAPIError struct {
 }
 
 func (e *vtsAPIError) Error() string {
-	return fmt.Sprintf("VTS API 错误 %d: %s", e.ErrorID, e.Message)
+	return fmt.Sprintf("VTube Studio API 错误 %d: %s", e.ErrorID, e.Message)
 }

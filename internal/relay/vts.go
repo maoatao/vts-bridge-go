@@ -92,7 +92,7 @@ func (b *Bridge) runVTSSession(ctx context.Context, cfg Config, runID uint64) er
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return userErrorf("无法连接 PC VTube Studio：请确认 VTS 正在运行、已开启「插件 API 访问」，且地址和端口正确")
+		return userErrorf("无法连接 PC VTube Studio：请确认 VTube Studio 正在运行、已开启「插件 API 访问」，且地址和端口正确")
 	}
 	defer conn.Close()
 	stopClose := context.AfterFunc(ctx, func() { _ = conn.Close() })
@@ -161,10 +161,10 @@ func (b *Bridge) authorize(ctx context.Context, conn *websocket.Conn, cfg Config
 		}
 		_ = reason
 		b.updateToken(runID, "")
-		b.addLog("warn", "已保存的 VTS 授权令牌已失效，正在重新请求授权")
+		b.addLog("warn", "已保存的 VTube Studio 授权令牌已失效，正在重新请求授权")
 	}
 
-	b.setVTS("authorizing", "请在 VTube Studio 弹出的窗口中允许 GoRelay 连接", "")
+	b.setVTS("authorizing", fmt.Sprintf("请在 VTube Studio 弹出的窗口中允许 %s 连接", cfg.PluginName), "")
 	token, err := b.requestToken(ctx, conn, cfg, runID)
 	if err != nil {
 		return "", err
@@ -205,7 +205,7 @@ func (b *Bridge) requestToken(ctx context.Context, conn *websocket.Conn, cfg Con
 		}
 		var netErr net.Error
 		if errors.As(err, &netErr) && netErr.Timeout() {
-			return "", userErrorf("等待 VTube Studio 授权超时：请在 VTS 弹窗中点击 Allow 后重试")
+			return "", userErrorf("等待 VTube Studio 授权超时：请在 VTube Studio 弹窗中点击 Allow 后重试")
 		}
 		return "", err
 	}
@@ -338,7 +338,7 @@ func (b *Bridge) runInjection(ctx context.Context, conn *websocket.Conn, cfg Con
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			return fmt.Errorf("VTS WebSocket 已断开: %w", err)
+			return fmt.Errorf("VTube Studio WebSocket 已断开: %w", err)
 		case apiErr := <-fatal:
 			return apiErr
 		case apiErr := <-apiErrors:
@@ -353,7 +353,7 @@ func (b *Bridge) runInjection(ctx context.Context, conn *websocket.Conn, cfg Con
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}
-				return fmt.Errorf("向 VTS 注入面捕数据失败: %w", err)
+				return fmt.Errorf("向 VTube Studio 注入面捕数据失败: %w", err)
 			}
 			sentSeq = frame.Seq
 			b.txCount.Add(1)
@@ -396,9 +396,9 @@ func friendlyVTSError(err error) string {
 func friendlyVTSAPIError(apiErr *vtsAPIError) string {
 	switch apiErr.ErrorID {
 	case 1:
-		return "VTube Studio 的插件 API 访问已关闭，请在 VTS 设置中重新开启「允许插件 API 访问」"
+		return "VTube Studio 的插件 API 访问已关闭，请在 VTube Studio 设置中重新开启「允许插件 API 访问」"
 	case 8:
-		return "当前 VTS 会话需要重新认证，正在重连"
+		return "当前 VTube Studio 会话需要重新认证，正在重连"
 	case 9:
 		return "VTube Studio 拒绝了该 API 请求的权限"
 	case 50:
@@ -412,7 +412,7 @@ func friendlyVTSAPIError(apiErr *vtsAPIError) string {
 	case 100, 101, 102:
 		return "VTube Studio 的授权令牌无效，请点击「重置授权」重新授权"
 	case 453:
-		return "VTube Studio 报告有参数不存在，请确认 VTS 版本支持这 20 个默认输入参数"
+		return "VTube Studio 报告有参数不存在，请确认 VTube Studio 版本支持这 20 个默认输入参数"
 	default:
 		if apiErr.Message != "" {
 			return fmt.Sprintf("VTube Studio API 错误 %d：%s", apiErr.ErrorID, apiErr.Message)

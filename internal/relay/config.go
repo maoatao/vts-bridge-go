@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
@@ -20,9 +21,12 @@ const (
 	DefaultSendRate          = 60
 	DefaultRequestIntervalMS = 1000
 	DefaultRequestDuration   = 3.0
-	DefaultPluginName        = "GoRelay"
-	DefaultPluginDeveloper   = "GoRelay Local"
-	DefaultWebAddr           = "127.0.0.1:8787"
+	DefaultPluginName        = "VTube Studio Bridge"
+	DefaultPluginDeveloper   = "vts-bridge-go@maoatao"
+	ThemeSystem              = "system"
+	ThemeLight               = "light"
+	ThemeDark                = "dark"
+	DefaultTheme             = ThemeSystem
 
 	MinSmoothing = 0.0
 	MaxSmoothing = 0.95
@@ -45,6 +49,7 @@ type Config struct {
 	RequestDuration   float64 `json:"requestDuration"`
 	PluginName        string  `json:"pluginName"`
 	PluginDeveloper   string  `json:"pluginDeveloper"`
+	Theme             string  `json:"theme"`
 	Enabled           bool    `json:"enabled"`
 	AuthToken         string  `json:"authToken,omitempty"`
 }
@@ -55,12 +60,14 @@ type PublicConfig struct {
 	IOSPort           int     `json:"iosPort"`
 	ListenPort        int     `json:"listenPort"`
 	VTSURL            string  `json:"vtsURL"`
+	VTSIP             string  `json:"vtsIP"`
 	Smoothing         float64 `json:"smoothing"`
 	SendRate          int     `json:"sendRate"`
 	RequestIntervalMS int     `json:"requestIntervalMs"`
 	RequestDuration   float64 `json:"requestDuration"`
 	PluginName        string  `json:"pluginName"`
 	PluginDeveloper   string  `json:"pluginDeveloper"`
+	Theme             string  `json:"theme"`
 	Enabled           bool    `json:"enabled"`
 	HasAuthToken      bool    `json:"hasAuthToken"`
 }
@@ -77,22 +84,31 @@ func DefaultConfig() Config {
 		RequestDuration:   DefaultRequestDuration,
 		PluginName:        DefaultPluginName,
 		PluginDeveloper:   DefaultPluginDeveloper,
-		Enabled:           true,
+		Theme:             DefaultTheme,
+		// A fresh config has no iPhone address yet, so it must not auto-start.
+		// The desktop shell turns Enabled on after the first successful setup.
+		Enabled: false,
 	}
 }
 
 func (c Config) Public() PublicConfig {
+	vtsIP := ""
+	if u, err := url.Parse(c.VTSURL); err == nil {
+		vtsIP = u.Hostname()
+	}
 	return PublicConfig{
 		IOSIP:             c.IOSIP,
 		IOSPort:           c.IOSPort,
 		ListenPort:        c.ListenPort,
 		VTSURL:            c.VTSURL,
+		VTSIP:             vtsIP,
 		Smoothing:         c.Smoothing,
 		SendRate:          c.SendRate,
 		RequestIntervalMS: c.RequestIntervalMS,
 		RequestDuration:   c.RequestDuration,
 		PluginName:        c.PluginName,
 		PluginDeveloper:   c.PluginDeveloper,
+		Theme:             c.Theme,
 		Enabled:           c.Enabled,
 		HasAuthToken:      c.AuthToken != "",
 	}
@@ -104,8 +120,25 @@ func (c *Config) Normalize() {
 	if strings.HasSuffix(c.VTSURL, "/") {
 		c.VTSURL = strings.TrimRight(c.VTSURL, "/")
 	}
-	c.PluginName = strings.TrimSpace(c.PluginName)
-	c.PluginDeveloper = strings.TrimSpace(c.PluginDeveloper)
+	// The VTS plugin identity is fixed to the project; the UI does not expose
+	// it. Always overwrite legacy values so the Allow popup and token are tied
+	// to the current project identity.
+	c.PluginName = DefaultPluginName
+	c.PluginDeveloper = DefaultPluginDeveloper
+	c.Theme = strings.ToLower(strings.TrimSpace(c.Theme))
+	if c.Theme == "" {
+		c.Theme = DefaultTheme
+	}
+}
+
+// ValidateTheme accepts only the three appearance modes exposed by the client.
+func ValidateTheme(theme string) error {
+	switch theme {
+	case ThemeSystem, ThemeLight, ThemeDark:
+		return nil
+	default:
+		return fmt.Errorf("主题必须是 system、light 或 dark")
+	}
 }
 
 // Validate checks every value before it reaches the network loops or the disk.
@@ -123,10 +156,10 @@ func (c Config) Validate() error {
 	}
 	u, err := url.Parse(c.VTSURL)
 	if err != nil || (u.Scheme != "ws" && u.Scheme != "wss") || u.Hostname() == "" {
-		return fmt.Errorf("VTS WebSocket 地址格式应为 ws://127.0.0.1:8001")
+		return fmt.Errorf("VTube Studio WebSocket 地址格式应为 ws://127.0.0.1:8001")
 	}
 	if u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
-		return fmt.Errorf("VTS WebSocket 地址只能是 ws(s)://主机:端口，不要带路径、参数或账号信息")
+		return fmt.Errorf("VTube Studio WebSocket 地址只能是 ws(s)://主机:端口，不要带路径、参数或账号信息")
 	}
 	if c.Smoothing < MinSmoothing || c.Smoothing > MaxSmoothing {
 		return fmt.Errorf("平滑系数必须在 0–0.95 之间")
@@ -137,8 +170,8 @@ func (c Config) Validate() error {
 	if c.RequestIntervalMS < MinRequestMS || c.RequestIntervalMS > MaxRequestMS {
 		return fmt.Errorf("请求间隔必须在 250–5000 毫秒之间")
 	}
-	if c.RequestDuration < 0.5 || c.RequestDuration > 10 {
-		return fmt.Errorf("每次请求的持续时间必须在 0.5–10 秒之间")
+	if c.RequestDuration < 1 || c.RequestDuration > 10 || math.Trunc(c.RequestDuration) != c.RequestDuration {
+		return fmt.Errorf("每次请求的持续时间必须是 1–10 的整数秒")
 	}
 	if n := utf8.RuneCountInString(c.PluginName); n < 3 || n > 32 {
 		return fmt.Errorf("插件名称长度必须在 3–32 个字符之间")
@@ -148,6 +181,9 @@ func (c Config) Validate() error {
 	}
 	if strings.ContainsAny(c.PluginName+c.PluginDeveloper, "\r\n\t") {
 		return fmt.Errorf("插件名称和开发者名称不能包含控制字符")
+	}
+	if err := ValidateTheme(c.Theme); err != nil {
+		return err
 	}
 	if len(c.AuthToken) > 256 {
 		return fmt.Errorf("授权令牌过长")
@@ -192,7 +228,7 @@ func SaveConfig(path string, cfg Config) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".vts-relay-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".vtubestudio-bridge-*.tmp")
 	if err != nil {
 		return err
 	}

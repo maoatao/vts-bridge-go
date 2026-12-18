@@ -1,6 +1,6 @@
 // Command sim impersonates an iPhone running VTube Studio's "3rd Party PC
 // Clients" UDP listener. It waits for iOSTrackingDataRequest packets from
-// GoRelay, then sends the same 52-blendshape-style stream to the requested port.
+// VTube Studio Bridge, then sends the same 52-blendshape-style stream to the requested port.
 package main
 
 import (
@@ -49,7 +49,7 @@ func main() {
 		log.Fatalf("无法监听模拟 iPhone 地址 %s: %v", *listen, err)
 	}
 	defer conn.Close()
-	log.Printf("Mock iPhone UDP 监听: %s（等待 GoRelay 的 iOSTrackingDataRequest）", conn.LocalAddr())
+	log.Printf("Mock iPhone UDP 监听: %s（等待 VTube Studio Bridge 的 iOSTrackingDataRequest）", conn.LocalAddr())
 
 	updates := make(chan requestUpdate, 8)
 	stopRead := make(chan struct{})
@@ -117,7 +117,7 @@ func main() {
 		case now := <-ticker.C:
 			if active == nil || now.After(deadline) {
 				if wasSending && !*quiet {
-					log.Printf("最近的请求已到期，暂停回包；等待 GoRelay 的下一次请求")
+					log.Printf("最近的请求已到期，暂停回包；等待 VTube Studio Bridge 的下一次请求")
 				}
 				wasSending = false
 				continue

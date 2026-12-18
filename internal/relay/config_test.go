@@ -12,8 +12,11 @@ func TestDefaultConfigValidates(t *testing.T) {
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("DefaultConfig invalid: %v", err)
 	}
-	if !cfg.Enabled {
-		t.Error("default Enabled = false, want true")
+	if cfg.Enabled {
+		t.Error("default Enabled = true, want false (a fresh config has no iPhone address)")
+	}
+	if cfg.Theme != ThemeSystem {
+		t.Errorf("default Theme = %q, want %q", cfg.Theme, ThemeSystem)
 	}
 }
 
@@ -35,8 +38,10 @@ func TestConfigRejectsBadValues(t *testing.T) {
 		{"send rate", func(c *Config) { c.SendRate = 200 }, "发送帧率"},
 		{"request interval", func(c *Config) { c.RequestIntervalMS = 100 }, "请求间隔"},
 		{"request duration", func(c *Config) { c.RequestDuration = 11 }, "持续时间"},
+		{"fractional request duration", func(c *Config) { c.RequestDuration = 2.5 }, "持续时间"},
 		{"plugin name", func(c *Config) { c.PluginName = "ab" }, "插件名称"},
 		{"developer", func(c *Config) { c.PluginDeveloper = "" }, "开发者名称"},
+		{"theme", func(c *Config) { c.Theme = "blue" }, "主题"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -47,6 +52,19 @@ func TestConfigRejectsBadValues(t *testing.T) {
 				t.Fatalf("Validate() error = %v, want substring %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestConfigNormalizeLocksPluginIdentity(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.PluginName = "GoRelay"
+	cfg.PluginDeveloper = "GoRelay Local"
+	cfg.Normalize()
+	if cfg.PluginName != DefaultPluginName || cfg.PluginDeveloper != DefaultPluginDeveloper {
+		t.Errorf("plugin identity was not normalized: %q / %q", cfg.PluginName, cfg.PluginDeveloper)
+	}
+	if DefaultPluginName != "VTube Studio Bridge" || DefaultPluginDeveloper != "vts-bridge-go@maoatao" {
+		t.Errorf("unexpected fixed plugin identity: %q / %q", DefaultPluginName, DefaultPluginDeveloper)
 	}
 }
 
@@ -105,7 +123,7 @@ func TestLoadConfigKeepsDefaultsForNewFields(t *testing.T) {
 	if cfg.IOSIP != "192.168.1.25" || cfg.Smoothing != 0 {
 		t.Errorf("given fields not applied: %+v", cfg)
 	}
-	if cfg.IOSPort != DefaultIOSPort || cfg.VTSURL != DefaultVTSURL || cfg.PluginName != DefaultPluginName {
+	if cfg.IOSPort != DefaultIOSPort || cfg.VTSURL != DefaultVTSURL || cfg.PluginName != DefaultPluginName || cfg.Theme != ThemeSystem {
 		t.Errorf("missing fields did not keep defaults: %+v", cfg)
 	}
 }

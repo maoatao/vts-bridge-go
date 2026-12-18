@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-theme-mode="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>VTube Studio Bridge</title>
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('vtubestudio-bridge-theme');
+        if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = (mode === 'dark' || (mode === 'system' && dark)) ? 'dark' : 'light';
+        document.documentElement.dataset.themeMode = mode;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.dataset.themeMode = 'system';
+      }
+    }());
+  </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 8.5h13m0 0-4-4m4 4-4 4"/>
+            <path d="M20 15.5H7m0 0 4-4m-4 4 4 4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>VTube Studio Bridge</strong>
+          <small>iPhone 面捕中转</small>
+        </span>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item is-active" id="navConfig" type="button" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h8M17 7h2M5 17h2M11 17h8M13 4v6M9 14v6"/>
+          </svg>
+          <span>中转配置</span>
+        </button>
+        <button class="nav-item" id="navLogs" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h14M5 12h14M5 17h9"/>
+          </svg>
+          <span>运行日志</span>
+          <span class="nav-count" id="navLogCount">0</span>
+        </button>
+        <button class="nav-item" id="navSettings" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/>
+            <path d="M19 12a7.5 7.5 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.7 7.7 0 0 0-2-1.2L14.3 3h-4l-.3 2.7a7.7 7.7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.5 7.5 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.7 7.7 0 0 0 2 1.2l.3 2.7h4l.3-2.7a7.7 7.7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>
+          </svg>
+          <span>应用设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="mini-status">
+          <i id="sideDot"></i><span id="sideStatus">正在载入</span>
+        </div>
+        <div class="side-meta">
+          <span id="sideVersion">VTube Studio Bridge</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="page-head">
+          <h1 id="pageTitle">中转配置</h1>
+          <p id="pageSubtitle">iPhone 端 VTube Studio 与 PC 端 VTube Studio 的中转配置</p>
+        </div>
+        <div class="top-actions">
+          <span class="status-pill is-paused" id="runPill" role="status" aria-live="polite">
+            <i></i><span id="runPillText">载入中</span>
+          </span>
+          <button class="btn btn-toggle is-start" id="btnToggle" type="button" disabled>
+            <span id="btnToggleText">开始转发</span>
+          </button>
+        </div>
+      </header>
+
+      <form class="view view-config" id="viewConfig" novalidate autocomplete="off">
+        <div class="config-scroll">
+          <div class="status-line" aria-label="连接状态">
+            <div class="status-cell" id="statusUDP">
+              <i></i>
+              <div><small>Bridge</small><strong id="udpText">—</strong></div>
+            </div>
+            <div class="status-cell" id="statusPhone">
+              <i></i>
+              <div><small>iPhone</small><strong id="phoneText">—</strong></div>
+            </div>
+            <div class="status-cell" id="statusVTS">
+              <i></i>
+              <div><small>PC</small><strong id="vtsText">—</strong></div>
+            </div>
+            <div class="rate-cell" aria-label="实时帧率">
+              <span><small>输入</small><b id="rxRate">0.0</b><em>帧/秒</em></span>
+              <span><small>转发</small><b id="txRate">0.0</b><em>帧/秒</em></span>
+            </div>
+          </div>
+
+          <div class="notice" id="notice" hidden>
+            <i aria-hidden="true"></i>
+            <div><strong id="noticeTitle"></strong><span id="noticeText"></span></div>
+          </div>
+
+          <div class="config-grid">
+            <div class="form-col">
+              <section class="card">
+                <div class="card-head">
+                  <h2>连接</h2>
+                  <p>填写两端的地址；点击保存后立即生效。</p>
+                </div>
+                <div class="connection-stack">
+                  <div class="field-group">
+                    <div class="field">
+                      <label for="cfgIosIp">iPhone 地址</label>
+                      <input id="cfgIosIp" type="text" inputmode="decimal" placeholder="192.168.1.23" spellcheck="false" aria-describedby="iosIpHelp">
+                    </div>
+                    <p class="help connection-help" id="iosIpHelp">在运行 VTube Studio iPhone 端的网络中查看。</p>
+                  </div>
+                  <div class="field-group">
+                    <div class="field">
+                      <label for="cfgVtsIp">PC 地址</label>
+                      <input id="cfgVtsIp" type="text" inputmode="decimal" placeholder="127.0.0.1" spellcheck="false" aria-describedby="vtsIpHint">
+                    </div>
+                    <p class="help connection-help" id="vtsIpHint">在运行 VTube Studio PC 端的网络中查看；本机运行请填 127.0.0.1。</p>
+                  </div>
+                  <p class="help">先在 PC 端 VTube Studio 里打开“允许插件 API 访问”。首次连接时 VTube Studio 会弹出 Allow 窗口。</p>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-head">
+                  <h2>转发与平滑</h2>
+                  <p>输出到 VTube Studio 的节奏和手感。</p>
+                </div>
+                <div class="field smooth-field">
+                  <div class="label-line">
+                    <label for="cfgSmoothing">平滑</label>
+                    <output id="smoothingOut" for="cfgSmoothing">35%</output>
+                  </div>
+                  <input id="cfgSmoothing" type="range" min="0" max="0.95" step="0.01" value="0.35">
+                  <div class="range-scale"><span>跟手</span><span>柔和</span><span>更稳、更迟滞</span></div>
+                </div>
+
+                <details class="advanced">
+                  <summary>
+                    <span>高级选项</span>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+                  </summary>
+                  <div class="advanced-body">
+                    <div class="form-grid advanced-grid">
+                      <div class="field">
+                        <label for="cfgSendRate">发送帧率 <small class="unit-label">帧/秒</small></label>
+                        <div class="number-control">
+                          <input id="cfgSendRate" class="num-input" type="text" inputmode="numeric" data-min="10" data-max="120" data-step="1" value="60" required>
+                          <span class="number-steps">
+                            <button class="step-btn" type="button" data-step-for="cfgSendRate" data-step-dir="1" aria-label="增加发送帧率"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.2 5 3.2l3 3"/></svg></button>
+                            <button class="step-btn" type="button" data-step-for="cfgSendRate" data-step-dir="-1" aria-label="减少发送帧率"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8 5 6.8l3-3"/></svg></button>
+                          </span>
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="cfgReqInterval">请求间隔 <small class="unit-label">毫秒</small></label>
+                        <div class="number-control">
+                          <input id="cfgReqInterval" class="num-input" type="text" inputmode="numeric" data-min="250" data-max="5000" data-step="50" value="1000" required>
+                          <span class="number-steps">
+                            <button class="step-btn" type="button" data-step-for="cfgReqInterval" data-step-dir="1" aria-label="增加请求间隔"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.2 5 3.2l3 3"/></svg></button>
+                            <button class="step-btn" type="button" data-step-for="cfgReqInterval" data-step-dir="-1" aria-label="减少请求间隔"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8 5 6.8l3-3"/></svg></button>
+                          </span>
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="cfgReqDuration">每次请求持续 <small class="unit-label">秒</small></label>
+                        <div class="number-control">
+                          <input id="cfgReqDuration" class="num-input" type="text" inputmode="numeric" data-min="1" data-max="10" data-step="1" value="3" required>
+                          <span class="number-steps">
+                            <button class="step-btn" type="button" data-step-for="cfgReqDuration" data-step-dir="1" aria-label="增加请求时长"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.2 5 3.2l3 3"/></svg></button>
+                            <button class="step-btn" type="button" data-step-for="cfgReqDuration" data-step-dir="-1" aria-label="减少请求时长"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8 5 6.8l3-3"/></svg></button>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="token-row">
+                      <span id="tokenState">尚未授权</span>
+                      <button class="link-btn is-danger" id="btnResetAuth" type="button" disabled>重置授权</button>
+                    </div>
+                    <p class="help">请求时长 1–10 秒；请求间隔越短，iPhone 越不容易停止回包。</p>
+                  </div>
+                </details>
+              </section>
+              <section class="card firewall-card firewall-row" id="firewallCard">
+                <div class="fw-head">
+                  <div class="card-head">
+                    <h2>网络放行</h2>
+                    <p>Windows 防火墙 · 仅专用 / 域网络</p>
+                  </div>
+                </div>
+                <div class="fw-status" id="fwStatus">
+                  <i id="fwDot"></i>
+                  <div><strong id="fwTitle">正在检查…</strong><p id="fwText">正在读取 Windows 防火墙规则。</p></div>
+                </div>
+                <div class="fw-action">
+                  <button class="btn btn-tinted" id="btnFirewall" type="button" disabled>允许通过防火墙</button>
+                  <p class="help" id="fwHelp">会弹出一次 UAC 管理员授权，由 Windows 添加规则。</p>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <footer class="savebar">
+          <p class="save-hint" id="saveHint" role="status">正在读取状态…</p>
+          <button class="btn btn-primary btn-save" id="btnSave" type="submit" disabled>保存并应用</button>
+        </footer>
+      </form>
+
+      <section class="view view-logs" id="viewLogs" aria-labelledby="logTitle" hidden>
+        <div class="log-toolbar">
+          <div class="log-summary">
+            <strong id="logTitle">事件记录</strong>
+            <span id="logSummary">0 条</span>
+          </div>
+          <div class="log-actions">
+            <label class="check"><input id="autoScroll" type="checkbox" checked><span>自动滚动</span></label>
+            <button class="btn btn-ghost btn-small" id="btnCopyLogs" type="button" disabled>复制全部</button>
+            <button class="btn btn-ghost btn-small btn-danger-ghost" id="btnClearLogs" type="button" disabled>清空</button>
+          </div>
+        </div>
+        <div class="log-panel">
+          <ol class="log-list" id="logList" aria-live="polite"></ol>
+          <div class="log-empty" id="logEmpty">
+            <strong>暂无日志</strong>
+            <span>开始转发后，连接、授权和错误事件会显示在这里。</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="view view-settings" id="viewSettings" aria-label="应用设置" hidden>
+        <div class="config-scroll settings-scroll">
+          <div class="settings-stack">
+            <section class="card appearance-card">
+              <div class="card-head">
+                <h2>外观</h2>
+                <p>立即生效并记住你的选择。</p>
+              </div>
+              <div class="segmented" role="radiogroup" aria-label="主题模式">
+                <button class="segment is-active" type="button" role="radio" aria-checked="true" data-theme-option="system">跟随系统</button>
+                <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="light">浅色</button>
+                <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="dark">深色</button>
+              </div>
+              <p class="help">“跟随系统”会随 Windows 的浅色 / 深色外观自动切换。</p>
+            </section>
+
+            <section class="card settings-card">
+              <div class="card-head">
+                <h2>版本</h2>
+                <p>当前版本与更新检查。</p>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>当前版本</strong>
+                  <p>VTube Studio Bridge <span class="version-number" id="appVersion">v—</span></p>
+                </div>
+                <button class="btn btn-ghost btn-small" id="btnCheckUpdates" type="button" disabled title="版本检测功能预留">检查更新</button>
+              </div>
+              <p class="help">版本检测入口已预留，暂未接入更新服务。</p>
+            </section>
+
+            <section class="card settings-card">
+              <div class="card-head">
+                <h2>应用信息</h2>
+                <p>当前安装的应用和项目信息。</p>
+              </div>
+              <dl class="info-list">
+                <div><dt>应用名称</dt><dd>VTube Studio Bridge</dd></div>
+                <div><dt>简介</dt><dd>iPhone VTube Studio 与 PC VTube Studio 之间的局域网面捕 UDP 中转工具。</dd></div>
+                <div><dt>项目</dt><dd>gitee.com/maoatao/vts-bridge-go</dd></div>
+                <div><dt>技术栈</dt><dd>Wails v2 · Go · 系统 WebView</dd></div>
+                <div><dt>字体版权</dt><dd>HarmonyOS Sans SC · Copyright © 2021 Huawei Device Co., Ltd. · HarmonyOS Sans Fonts License Agreement</dd></div>
+              </dl>
+            </section>
+
+            <section class="card settings-card">
+              <div class="card-head">
+                <h2>重置</h2>
+                <p>清除全部本机配置和授权。</p>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>恢复出厂设置</strong>
+                  <p>回到第一次打开时的状态，清除配置、主题和 VTube Studio 授权。</p>
+                </div>
+                <button class="btn btn-ghost btn-small btn-danger-ghost" id="btnFactoryReset" type="button">恢复出厂设置…</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="resetModal" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetText">
+      <h3 id="resetTitle">恢复出厂设置？</h3>
+      <p id="resetText">将清除全部配置、主题和 VTube Studio 授权令牌，回到第一次打开时的状态。此操作无法撤销。</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnResetCancel" type="button">取消</button>
+        <button class="btn btn-danger" id="btnResetConfirm" type="button">恢复出厂设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>

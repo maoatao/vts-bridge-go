@@ -1,9 +1,7 @@
 package relay
 
 import (
-	"context"
 	"math"
-	"time"
 )
 
 var allARKitBlendShapes = []string{
@@ -125,20 +123,4 @@ func simulatedTracking(t float64, timestampMS int64) RawTracking {
 // impersonates an iPhone at the UDP layer for end-to-end local testing.
 func SimulatedTracking(t float64, timestampMS int64) RawTracking {
 	return simulatedTracking(t, timestampMS)
-}
-
-func (b *Bridge) simLoop(ctx context.Context) {
-	defer b.simWG.Done()
-	started := b.now()
-	ticker := time.NewTicker(time.Second / 60)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			now := b.now()
-			b.ingest(simulatedTracking(now.Sub(started).Seconds(), now.UnixMilli()), "simulator", "内置模拟器", now)
-		}
-	}
 }
