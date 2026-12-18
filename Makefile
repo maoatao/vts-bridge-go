@@ -2,7 +2,7 @@ SHELL := /bin/bash
 VERSION ?= 1.1.0
 GO ?= go
 
-.PHONY: test race run build windows clean
+.PHONY: test race run build windows macapp clean
 
 test:
 	$(GO) test ./...
@@ -22,6 +22,10 @@ windows:
 		-tags "desktop,production" \
 		-ldflags="-H windowsgui -s -w -X main.version=$(VERSION)" \
 		-o dist/VTubeStudioBridge.exe .
+
+macapp:
+	./scripts/build-macos-app.sh
+	open "dist/macos/VTube Studio Bridge.app"
 
 clean:
 	rm -rf dist VTubeStudioBridge

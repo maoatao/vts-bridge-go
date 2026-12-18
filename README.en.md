@@ -46,7 +46,7 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
   -o dist/VTubeStudioBridge.exe .
 ```
 
-For local macOS development use a C toolchain and `go build -tags production -o VTubeStudioBridge .`; `darwin_link.go` adds the `UniformTypeIdentifiers` framework missing from Wails v2.8.2's linker flags on recent macOS SDKs. In GoLand use a **Directory / Package** run configuration, not the old single-file `main.go` configuration.
+For local macOS preview use a C toolchain and `./scripts/build-macos-app.sh`, then open `dist/macos/VTube Studio Bridge.app`. The script builds a proper signed-for-local `.app` whose bundle, executable and `CFBundleDisplayName` all use the spaced name `VTube Studio Bridge`, so Dock/menu labels show the spaces (a bare `go build -o VTubeStudioBridge` would display the binary filename instead). `darwin_link.go` adds the `UniformTypeIdentifiers` framework missing from Wails v2.8.2's linker flags on recent macOS SDKs. In GoLand use a **Directory / Package** run configuration, not the old single-file `main.go` configuration.
 
 `dist/` is git-ignored. Source code belongs in Git; attach the executable and its SHA-256 to a GitHub/Gitee Release instead.
 

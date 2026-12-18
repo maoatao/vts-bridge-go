@@ -263,9 +263,9 @@ go test ./...
 # Windows amd64 单文件 GUI exe（从 macOS/Linux 交叉编译）
 ./scripts/build-windows.sh
 
-# 本机 macOS 调试（需要 C 工具链）
-go build -trimpath -tags production -ldflags="-s -w -X main.version=1.1.0" -o VTubeStudioBridge .
-./VTubeStudioBridge
+# 本机 macOS 预览（需要 C 工具链）：生成正规 .app，Dock/菜单显示带空格的名字
+./scripts/build-macos-app.sh
+open "dist/macos/VTube Studio Bridge.app"
 ```
 
 构建脚本等价于：
@@ -277,7 +277,7 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
   -o dist/VTubeStudioBridge.exe .
 ```
 
-也可以 `make windows`、`make run`、`make test`、`make race`。
+也可以 `make windows`、`make macapp`、`make run`、`make test`、`make race`。注意直接用 `go build -o VTubeStudioBridge` 运行时，Dock/进程菜单会显示二进制文件名（无空格）；需要苹果风格的应用名时请用 `build-macos-app.sh` 或 `make macapp`，它把 `.app`、可执行文件和 `CFBundleDisplayName` 都命名为 `VTube Studio Bridge` 并做 ad-hoc 签名。
 
 Windows 图标/清单资源已预先生成在仓库根目录的 `rsrc_windows_amd64.syso`，普通 `go build` 在 Windows 上会自动链接它；macOS/Linux 构建会忽略该文件。修改 `build/appicon.ico` 或 `build/app.manifest` 后，可用以下命令重生成：
 
@@ -330,6 +330,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 ### 8.3 本次分支验证记录
 
 - 原生 mac 窗口：Wails 进程可成功启动并保持运行（自动化环境无辅助功能权限，未抓取窗口截图）。
+- macOS 预览：`build-macos-app.sh` 生成的 `.app` 可执行文件、bundle 名和 `CFBundleDisplayName` 都是 `VTube Studio Bridge`；`lsappinfo` 确认系统识别到的应用名为带空格的 `VTube Studio Bridge`，Dock/应用菜单不再显示无空格的二进制名。
 - Windows 交叉编译：`dist/VTubeStudioBridge.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
 - 模拟 Wails 桥接的 UI 测试：首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”，品牌名完整显示、HarmonyOS 字体文件可加载；填写 iPhone 地址并保存后自动变为“转发中”；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；日志复制含 7 行；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
 - 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTS 尚未验证，见第 1 节。
@@ -390,6 +391,8 @@ go run -tags production . -config "$PWD/sim-config.json"
 ├── config.example.json
 ├── sim-config.example.json
 ├── scripts/build-windows.sh
+├── scripts/build-macos-app.sh
+├── build/macos/Info.plist    # macOS 本地预览 .app 的 Info.plist 模板
 ├── docs/screenshots/
 └── dist/                    # 本地构建产物（已忽略，不提交；发布用 Release 附件）
 ```
