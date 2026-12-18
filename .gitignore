@@ -13,12 +13,11 @@
 
 # Local build caches used when the system Go cache is not writable
 .cache/
-/vts-relay
 /VTubeStudioBridge
 wailsjs/
 build/bin/
 
-# Local runtime config contains the VTS auth token; never commit it
+# Local runtime config contains the VTube Studio auth token; never commit it
 config.json
 .DS_Store
 .idea/
