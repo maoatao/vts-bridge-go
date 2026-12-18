@@ -13,6 +13,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 - 首次运行不会自动转发：先填写并保存 iPhone 地址，首次保存后自动开始；之后按 `config.json` 里记录的运行状态直接开始或保持暂停；
 - 高级选项只保留发送帧率、请求间隔、请求时长三个正整数输入（支持手动输入和悬停箭头调整）；**应用设置** 页包含外观、版本与预留的更新检查入口、应用信息，以及带二次确认的“恢复出厂设置”；
 - 连接地址上下排列：iPhone 地址、第一段说明、PC 地址、第二段说明；网络放行卡片移到页面最下方并横向平铺；
+- macOS 预览保留左上角红绿灯操作区，但清空原生窗口标题文字，避免与侧栏应用名重复；Windows 窗口标题仍为 VTube Studio Bridge；
 - 配置改存用户配置目录，并自动导入旧版 `config.json`；应用图标采用蓝底双箭头，Windows exe 已嵌入自定义图标与 DPI 清单。
 
 **浅色**
@@ -61,7 +62,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
    - **iPhone 地址**：手机显示的 IPv4 地址；
    - **PC 地址**：通常为 `127.0.0.1`；VTube Studio 在另一台电脑上时填那台电脑的 IP；
    - 点击右下角 **保存并应用**。第一次填写 iPhone 地址并保存后，转发会自动开始，不需要再点“开始转发”。
-5. 首次连接 VTube Studio 时会弹出插件授权窗口（插件身份固定为 **VTube Studio Bridge / vts-bridge-go**），点击 **Allow**。顶部状态应变为“转发中”。
+5. 首次连接 VTube Studio 时会弹出插件授权窗口（插件身份固定为 **VTube Studio Bridge / vts-bridge-go@maoatao**），点击 **Allow**。顶部状态应变为“转发中”。
 6. 如果状态是“已请求，等待回包”或一直没有数据：
    - 看页面下方 **网络放行** 卡片；
    - 如果是“尚未放行”，点击 **允许通过防火墙**，在 UAC 提示中允许管理员操作；
@@ -241,7 +242,7 @@ smooth = smooth + α × (target − smooth)
 | `sendRate` | 向 VTube Studio 注入的最大帧率 | 10–120，默认 60 |
 | `requestIntervalMs` | 保活请求间隔 | 250–5000ms，默认 1000 |
 | `requestDuration` | 每次请求覆盖的秒数 | 1–10 的整数，默认 3 |
-| `pluginName` / `pluginDeveloper` | 向 VTube Studio 申请的插件身份，界面不开放 | 程序固定为 `VTube Studio Bridge` / `vts-bridge-go`，启动和保存时会覆盖旧值 |
+| `pluginName` / `pluginDeveloper` | 向 VTube Studio 申请的插件身份，界面不开放 | 程序固定为 `VTube Studio Bridge` / `vts-bridge-go@maoatao`，启动和保存时会覆盖旧值 |
 | `theme` | 外观模式：`system` 跟随系统、`light` 浅色、`dark` 深色 | 默认 `system` |
 | `enabled` | 上次的运行状态；下次启动按此状态自动开始/保持暂停 | 全新配置默认 false；首次配置完成后为 true |
 | `authToken` | VTube Studio 授权后自动写入；**不要分享** | 自动管理，可不手写 |
@@ -250,7 +251,7 @@ smooth = smooth + α × (target − smooth)
 
 `authToken` 只保存在本地配置文件中，不通过 Wails 前端状态返回。删除配置文件、在高级选项点“重置授权”，或换一台机器后，VTube Studio 会重新询问授权。若旧版程序正在使用同一个 `config.json`，不要两个版本同时运行（会争用 UDP 端口并重复请求）。
 
-插件名称和开发者名称都来自 VTube Studio 插件 API 的认证请求，会显示在 Allow 弹窗和插件列表里；token 也绑定这对身份。普通用户不需要改它们，因此界面已隐藏，并固定为项目相关的 `VTube Studio Bridge` / `vts-bridge-go`。旧配置里的 `GoRelay`、`maoatao` 等身份会被覆盖，旧 token 随之失效，首次连接时重新点一次 Allow 即可。
+插件名称和开发者名称都来自 VTube Studio 插件 API 的认证请求，会显示在 Allow 弹窗和插件列表里；token 也绑定这对身份。普通用户不需要改它们，因此界面已隐藏，并固定为项目相关的 `VTube Studio Bridge` / `vts-bridge-go@maoatao`。旧配置里的 `GoRelay`、`maoatao` 等身份会被覆盖，旧 token 随之失效，首次连接时重新点一次 Allow 即可。
 
 **应用设置** 页里的“恢复出厂设置”需要二次确认：会停止转发、清除 `iosIP`、平滑/帧率/请求参数、主题、授权 token 和全部日志事件，并把 `config.json` 写回默认值，效果等同第一次打开（`enabled=false`，iPhone 地址为空，主题跟随系统）。Windows 防火墙规则属于系统级设置，不会随这个按钮删除；需要的话仍可在“网络放行”卡片重新应用或手动移除。
 

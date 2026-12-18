@@ -63,7 +63,7 @@ func TestConfigNormalizeLocksPluginIdentity(t *testing.T) {
 	if cfg.PluginName != DefaultPluginName || cfg.PluginDeveloper != DefaultPluginDeveloper {
 		t.Errorf("plugin identity was not normalized: %q / %q", cfg.PluginName, cfg.PluginDeveloper)
 	}
-	if DefaultPluginName != "VTube Studio Bridge" || DefaultPluginDeveloper != "vts-bridge-go" {
+	if DefaultPluginName != "VTube Studio Bridge" || DefaultPluginDeveloper != "vts-bridge-go@maoatao" {
 		t.Errorf("unexpected fixed plugin identity: %q / %q", DefaultPluginName, DefaultPluginDeveloper)
 	}
 }

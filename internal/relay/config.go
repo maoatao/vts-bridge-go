@@ -22,7 +22,7 @@ const (
 	DefaultRequestIntervalMS = 1000
 	DefaultRequestDuration   = 3.0
 	DefaultPluginName        = "VTube Studio Bridge"
-	DefaultPluginDeveloper   = "vts-bridge-go"
+	DefaultPluginDeveloper   = "vts-bridge-go@maoatao"
 	ThemeSystem              = "system"
 	ThemeLight               = "light"
 	ThemeDark                = "dark"

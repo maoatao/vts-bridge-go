@@ -9,11 +9,12 @@ The full documentation is in Chinese: **[README.md](README.md)**.
 The browser dashboard has been replaced by a Wails v2 desktop client using the system WebView2 runtime:
 
 - native window with three sidebar pages: **中转配置**, **运行日志** and **应用设置**;
+- on macOS the traffic-light controls stay while the native window title text is cleared so it does not repeat the sidebar brand;
 - no face preview, charts, dashboard cards, HTTP web console, or built-in simulator;
 - Apple-style grouped settings UI with light, dark and follow-system appearance modes (system blue accent; native title bar synced);
 - one-click Windows Firewall allow button (UAC prompt) that adds a program-scoped inbound UDP rule;
 - the settings UI only asks for two addresses: the iPhone IP and the PC VTube Studio IP. The iPhone-side UDP port stays at the official default `21412`; the local listening port starts at `21412` and automatically walks forward to the first free port when occupied; the PC plugin API connection is fixed to `ws://<PC VTube Studio IP>:8001` (plain local WebSocket, no wss option);
-- the VTube Studio plugin identity is fixed to **VTube Studio Bridge / vts-bridge-go** and is not editable in the UI; a legacy identity/token will be replaced and VTube Studio asks for Allow again once;
+- the VTube Studio plugin identity is fixed to **VTube Studio Bridge / vts-bridge-go@maoatao** and is not editable in the UI; a legacy identity/token will be replaced and VTube Studio asks for Allow again once;
 - advanced options contain only send rate, request interval and request duration as positive-integer inputs with hover-only stepper arrows; **应用设置** contains the theme control, version + reserved update-check slot, app info and a confirmed **恢复出厂设置** action that returns to the first-run state and clears config, theme and token (the OS firewall rule is left untouched);
 - the two connection fields are stacked (iPhone address, first helper, PC address, second helper) and the Windows Firewall card is a full-width row at the bottom of the config page;
 - custom blue double-arrow app icon embedded in the Windows exe (plus a DPI-aware manifest);

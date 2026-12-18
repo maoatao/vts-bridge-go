@@ -31,11 +31,12 @@
     polling: false,
     pollTimer: null,
     themeMode: 'system',
-    nativeThemeMode: null
+    nativeThemeMode: null,
+    macTitleCleared: false
   };
 
   const VIEW_META = {
-    config: { title: '中转配置', subtitle: '连接 iPhone 与 PC VTube Studio' },
+    config: { title: '中转配置', subtitle: 'iPhone 端 VTube Studio 与 PC 端 VTube Studio 的中转配置' },
     logs: { title: '运行日志', subtitle: '连接、授权与运行事件' },
     settings: { title: '应用设置', subtitle: '外观、版本与应用信息' }
   };
@@ -52,6 +53,19 @@
       return Promise.reject(new Error('客户端后台尚未就绪'));
     }
     return api[method](...args);
+  }
+
+  function clearMacWindowTitle(platform) {
+    if (view.macTitleCleared) return;
+    const isMac = platform === 'darwin' || (platform === undefined && /Mac/i.test(navigator.platform || navigator.userAgent || ''));
+    if (!isMac) return;
+    const runtime = window.runtime;
+    if (runtime && typeof runtime.WindowSetTitle === 'function') {
+      // The macOS traffic lights sit next to this title; the sidebar already
+      // carries the app name, so leave the native title bar text empty.
+      runtime.WindowSetTitle('');
+      view.macTitleCleared = true;
+    }
   }
 
   function errorText(err) {
@@ -540,6 +554,7 @@
     el.sideVersion.textContent = 'v' + (s.version || '—');
     el.appVersion.textContent = 'v' + (s.version || '—');
     document.title = s.enabled ? `${pillText} · VTube Studio Bridge` : 'VTube Studio Bridge';
+    if (s.platform === 'darwin') clearMacWindowTitle('darwin');
 
     renderStatusLine(s);
     renderNotice(s);
@@ -804,6 +819,7 @@
 
   setActiveView('config');
   setSmoothingDisplay();
+  clearMacWindowTitle();
   updateSaveUI();
   poll();
 })();

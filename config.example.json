@@ -8,7 +8,7 @@
   "requestIntervalMs": 1000,
   "requestDuration": 3,
   "pluginName": "VTube Studio Bridge",
-  "pluginDeveloper": "vts-bridge-go",
+  "pluginDeveloper": "vts-bridge-go@maoatao",
   "theme": "system",
   "enabled": false
 }
