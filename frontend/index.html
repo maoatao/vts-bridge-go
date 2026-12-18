@@ -87,15 +87,15 @@
           <div class="status-line" aria-label="连接状态">
             <div class="status-cell" id="statusUDP">
               <i></i>
-              <div><small>本机 UDP</small><strong id="udpText">—</strong></div>
+              <div><small>Bridge</small><strong id="udpText">—</strong></div>
             </div>
             <div class="status-cell" id="statusPhone">
               <i></i>
-              <div><small>iPhone 输入</small><strong id="phoneText">—</strong></div>
+              <div><small>iPhone</small><strong id="phoneText">—</strong></div>
             </div>
             <div class="status-cell" id="statusVTS">
               <i></i>
-              <div><small>PC VTube Studio</small><strong id="vtsText">—</strong></div>
+              <div><small>PC</small><strong id="vtsText">—</strong></div>
             </div>
             <div class="rate-cell" aria-label="实时帧率">
               <span><small>输入</small><b id="rxRate">0.0</b><em>帧/秒</em></span>
@@ -119,13 +119,13 @@
                   <div class="field">
                     <label for="cfgIosIp">iPhone 地址</label>
                     <input id="cfgIosIp" type="text" inputmode="decimal" placeholder="192.168.1.23" spellcheck="false" aria-describedby="iosIpHelp">
-                    <p class="help" id="iosIpHelp">在手机端 VTube Studio 中查看。</p>
                   </div>
                   <div class="field">
-                    <label for="cfgVtsIp">PC VTube Studio 地址</label>
+                    <label for="cfgVtsIp">PC 地址</label>
                     <input id="cfgVtsIp" type="text" inputmode="decimal" placeholder="127.0.0.1" spellcheck="false" aria-describedby="vtsIpHint">
-                    <p class="help" id="vtsIpHint">通常为 127.0.0.1；VTube Studio 在另一台电脑时填那台电脑的 IP。</p>
                   </div>
+                  <p class="help span-2 connection-help" id="iosIpHelp">在运行 VTube Studio iPhone 端的网络中查看。</p>
+                  <p class="help span-2 connection-help" id="vtsIpHint">在运行 VTube Studio PC 端的网络中查看；本机运行请填 127.0.0.1。</p>
                   <p class="help span-2">先在 PC 端 VTube Studio 里打开“允许插件 API 访问”。首次连接时 VTube Studio 会弹出 Allow 窗口。</p>
                 </div>
               </section>
@@ -152,23 +152,45 @@
                   <div class="advanced-body">
                     <div class="form-grid advanced-grid">
                       <div class="field">
-                        <label for="cfgSendRate">发送帧率</label>
-                        <div class="input-unit"><input id="cfgSendRate" type="number" min="10" max="120" step="1" required><span>帧/秒</span></div>
+                        <label for="cfgSendRate">发送帧率 <small class="unit-label">帧/秒</small></label>
+                        <div class="number-control">
+                          <input id="cfgSendRate" class="num-input" type="text" inputmode="numeric" data-min="10" data-max="120" data-step="1" value="60" required>
+                          <span class="number-steps">
+                            <button class="step-btn" type="button" data-step-for="cfgSendRate" data-step-dir="1" aria-label="增加发送帧率"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.2 5 3.2l3 3"/></svg></button>
+                            <button class="step-btn" type="button" data-step-for="cfgSendRate" data-step-dir="-1" aria-label="减少发送帧率"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8 5 6.8l3-3"/></svg></button>
+                          </span>
+                        </div>
                       </div>
                       <div class="field">
-                        <label for="cfgReqInterval">请求间隔</label>
-                        <div class="input-unit"><input id="cfgReqInterval" type="number" min="250" max="5000" step="50" required><span>ms</span></div>
+                        <label for="cfgReqInterval">请求间隔 <small class="unit-label">毫秒</small></label>
+                        <div class="number-control">
+                          <input id="cfgReqInterval" class="num-input" type="text" inputmode="numeric" data-min="250" data-max="5000" data-step="50" value="1000" required>
+                          <span class="number-steps">
+                            <button class="step-btn" type="button" data-step-for="cfgReqInterval" data-step-dir="1" aria-label="增加请求间隔"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.2 5 3.2l3 3"/></svg></button>
+                            <button class="step-btn" type="button" data-step-for="cfgReqInterval" data-step-dir="-1" aria-label="减少请求间隔"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8 5 6.8l3-3"/></svg></button>
+                          </span>
+                        </div>
                       </div>
                       <div class="field">
-                        <label for="cfgReqDuration">每次请求持续</label>
-                        <div class="input-unit"><input id="cfgReqDuration" type="number" min="0.5" max="10" step="0.5" required><span>秒</span></div>
+                        <label for="cfgReqDuration">每次请求持续 <small class="unit-label">秒</small></label>
+                        <div class="number-control">
+                          <input id="cfgReqDuration" class="num-input" type="text" inputmode="numeric" data-min="1" data-max="10" data-step="1" value="3" required>
+                          <span class="number-steps">
+                            <button class="step-btn" type="button" data-step-for="cfgReqDuration" data-step-dir="1" aria-label="增加请求时长"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.2 5 3.2l3 3"/></svg></button>
+                            <button class="step-btn" type="button" data-step-for="cfgReqDuration" data-step-dir="-1" aria-label="减少请求时长"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.8 5 6.8l3-3"/></svg></button>
+                          </span>
+                        </div>
                       </div>
                     </div>
                     <div class="token-row">
                       <span id="tokenState">尚未授权</span>
                       <button class="link-btn is-danger" id="btnResetAuth" type="button" disabled>重置授权</button>
                     </div>
-                    <p class="help">请求时长 0.5–10 秒；请求间隔越短，iPhone 越不容易停止回包。</p>
+                    <p class="help">请求时长 1–10 秒；请求间隔越短，iPhone 越不容易停止回包。</p>
+                    <div class="advanced-danger">
+                      <button class="btn btn-ghost btn-small btn-danger-ghost" id="btnFactoryReset" type="button">恢复出厂设置…</button>
+                      <p class="help">清除全部配置、主题与授权，回到第一次打开时的状态。</p>
+                    </div>
                   </div>
                 </details>
               </section>
@@ -231,6 +253,17 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <div class="modal-backdrop" id="resetModal" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="resetTitle" aria-describedby="resetText">
+      <h3 id="resetTitle">恢复出厂设置？</h3>
+      <p id="resetText">将清除全部配置、主题和 VTube Studio 授权令牌，回到第一次打开时的状态。此操作无法撤销。</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btnResetCancel" type="button">取消</button>
+        <button class="btn btn-danger" id="btnResetConfirm" type="button">恢复出厂设置</button>
+      </div>
+    </div>
   </div>
 
   <div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>

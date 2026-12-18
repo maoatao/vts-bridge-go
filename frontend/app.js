@@ -10,10 +10,12 @@
     'cfgSmoothing', 'smoothingOut', 'cfgSendRate', 'cfgReqInterval',
     'cfgReqDuration', 'tokenState', 'btnResetAuth', 'fwStatus',
     'fwTitle', 'fwText', 'btnFirewall', 'fwHelp', 'saveHint', 'btnSave', 'logSummary', 'autoScroll',
-    'btnCopyLogs', 'btnClearLogs', 'logList', 'logEmpty', 'toasts'
+    'btnCopyLogs', 'btnClearLogs', 'logList', 'logEmpty', 'toasts', 'btnFactoryReset',
+    'resetModal', 'btnResetCancel', 'btnResetConfirm'
   ];
   const el = {};
   for (const id of ELEMENT_IDS) el[id] = $(id);
+  const numericInputs = ['cfgSendRate', 'cfgReqInterval', 'cfgReqDuration'].map((id) => el[id]);
 
   const view = {
     state: null,
@@ -304,6 +306,7 @@
     el.cfgSendRate.value = String(cfg.sendRate);
     el.cfgReqInterval.value = String(cfg.requestIntervalMs);
     el.cfgReqDuration.value = String(cfg.requestDuration);
+    for (const input of numericInputs) input.setCustomValidity('');
     setSmoothingDisplay();
   }
 
@@ -316,6 +319,47 @@
       requestIntervalMs: Number(el.cfgReqInterval.value),
       requestDuration: Number(el.cfgReqDuration.value)
     };
+  }
+
+  function validateNumericInput(input) {
+    const raw = input.value.trim();
+    const min = Number(input.dataset.min);
+    const max = Number(input.dataset.max);
+    let message = '';
+    if (!raw) {
+      message = '请填写正整数';
+    } else if (!/^\d+$/.test(raw)) {
+      message = '仅支持正整数';
+    } else {
+      const value = Number(raw);
+      if (!Number.isSafeInteger(value)) message = '请输入有效的正整数';
+      else if (value < min || value > max) message = `请输入 ${min}–${max} 之间的整数`;
+    }
+    input.setCustomValidity(message);
+    return !message;
+  }
+
+  function validateNumericFields() {
+    let valid = true;
+    for (const input of numericInputs) {
+      if (!validateNumericInput(input)) valid = false;
+    }
+    return valid;
+  }
+
+  function bumpNumericInput(input, direction) {
+    if (!input) return;
+    const min = Number(input.dataset.min);
+    const max = Number(input.dataset.max);
+    const step = Number(input.dataset.step) || 1;
+    const raw = input.value.trim();
+    let current;
+    if (/^\d+$/.test(raw)) current = Math.min(max, Math.max(min, Number(raw)));
+    else current = direction > 0 ? min - step : min + step;
+    const next = Math.min(max, Math.max(min, current + direction * step));
+    input.value = String(next);
+    validateNumericInput(input);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   function busy() {
@@ -389,6 +433,7 @@
     el.btnToggle.title = !s.enabled && !s.config.iosIP ? '先填写并保存 iPhone 地址' : '';
 
     for (const button of themeButtons) button.disabled = blocked;
+    el.btnFactoryReset.disabled = blocked;
 
     updateSaveUI();
     updateTokenUI(s);
@@ -578,9 +623,49 @@
     toast(s.enabled ? '已清除授权令牌，请留意 VTube Studio 的 Allow 弹窗' : '已清除授权令牌，下次开始转发时会重新询问', 'ok');
   }
 
+  function openResetModal() {
+    if (!view.state || busy()) return;
+    el.resetModal.hidden = false;
+    el.btnResetConfirm.disabled = false;
+    el.btnResetCancel.focus();
+  }
+
+  function closeResetModal() {
+    if (view.actionPending) return;
+    el.resetModal.hidden = true;
+    el.btnFactoryReset.focus();
+  }
+
+  async function onFactoryResetConfirm() {
+    if (!view.state || view.actionPending || view.offline) return;
+    view.actionPending = true;
+    el.btnResetConfirm.disabled = true;
+    updateControls(view.state);
+    try {
+      const s = await bridge('ResetAll');
+      view.epoch++;
+      el.resetModal.hidden = true;
+      view.dirty = false;
+      view.saving = false;
+      view.formMsg = { kind: 'ok', text: '已恢复出厂设置。' };
+      if (s && s.config) {
+        view.state = s;
+        applyState(s);
+      }
+      toast('已恢复出厂设置，所有配置和授权已清除', 'ok');
+    } catch (err) {
+      el.btnResetConfirm.disabled = false;
+      toast(errorText(err), 'error');
+    } finally {
+      view.actionPending = false;
+      if (view.state) updateControls(view.state);
+    }
+  }
+
   async function onSave(event) {
     event.preventDefault();
     if (!view.state || view.saving || view.actionPending || view.firewallPending || view.offline) return;
+    validateNumericFields();
     if (!el.viewConfig.reportValidity()) {
       view.formMsg = { kind: 'error', text: '请先修正输入项，再保存设置。' };
       updateSaveUI();
@@ -614,6 +699,7 @@
 
   function onFormInput(event) {
     if (event.target === el.cfgSmoothing) setSmoothingDisplay();
+    if (numericInputs.includes(event.target)) validateNumericInput(event.target);
     view.dirty = true;
     view.formMsg = null;
     updateSaveUI();
@@ -685,6 +771,29 @@
   for (const button of themeButtons) button.addEventListener('click', onThemeClick);
   el.viewConfig.addEventListener('submit', onSave);
   el.viewConfig.addEventListener('input', onFormInput);
+  el.btnFactoryReset.addEventListener('click', openResetModal);
+  el.btnResetCancel.addEventListener('click', closeResetModal);
+  el.btnResetConfirm.addEventListener('click', onFactoryResetConfirm);
+  el.resetModal.addEventListener('click', (event) => {
+    if (event.target === el.resetModal) closeResetModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !el.resetModal.hidden) closeResetModal();
+  });
+  for (const button of document.querySelectorAll('[data-step-for]')) {
+    button.addEventListener('click', () => {
+      if (busy()) return;
+      bumpNumericInput(el[button.dataset.stepFor], Number(button.dataset.stepDir));
+    });
+  }
+  for (const input of numericInputs) {
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      if (busy()) return;
+      bumpNumericInput(input, event.key === 'ArrowUp' ? 1 : -1);
+    });
+  }
 
   setActiveView('config');
   setSmoothingDisplay();

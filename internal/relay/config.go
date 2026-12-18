@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/url"
 	"os"
@@ -169,8 +170,8 @@ func (c Config) Validate() error {
 	if c.RequestIntervalMS < MinRequestMS || c.RequestIntervalMS > MaxRequestMS {
 		return fmt.Errorf("请求间隔必须在 250–5000 毫秒之间")
 	}
-	if c.RequestDuration < 0.5 || c.RequestDuration > 10 {
-		return fmt.Errorf("每次请求的持续时间必须在 0.5–10 秒之间")
+	if c.RequestDuration < 1 || c.RequestDuration > 10 || math.Trunc(c.RequestDuration) != c.RequestDuration {
+		return fmt.Errorf("每次请求的持续时间必须是 1–10 的整数秒")
 	}
 	if n := utf8.RuneCountInString(c.PluginName); n < 3 || n > 32 {
 		return fmt.Errorf("插件名称长度必须在 3–32 个字符之间")

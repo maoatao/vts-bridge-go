@@ -490,6 +490,15 @@ summary:focus-visible {
   background: var(--accent-hover);
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
 .btn-ghost {
   background: var(--fill);
   color: var(--text-2);
@@ -830,6 +839,76 @@ summary:focus-visible {
   line-height: 1.6;
 }
 
+.unit-label {
+  margin-left: 2px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.connection-help {
+  white-space: nowrap;
+}
+
+.number-control {
+  position: relative;
+  min-width: 0;
+}
+
+.number-control input {
+  padding-right: 29px !important;
+}
+
+.number-steps {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.12s ease;
+}
+
+.number-control:hover .number-steps,
+.number-control:focus-within .number-steps {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.step-btn {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.step-btn:hover {
+  background: var(--fill-hover);
+  color: var(--text);
+}
+
+.step-btn svg {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .input-unit {
   position: relative;
 }
@@ -973,6 +1052,20 @@ input[type="range"]::-moz-range-thumb {
 .advanced-body .form-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+}
+
+.advanced-danger {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--separator);
+}
+
+.advanced-danger .help {
+  margin: 0;
 }
 
 .token-row {
@@ -1307,6 +1400,47 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ── Toasts / animations ─────────────────────────────────────────────── */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  padding: 24px;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.26);
+  backdrop-filter: blur(3px);
+}
+
+.modal-card {
+  width: min(400px, 100%);
+  padding: 22px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg);
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.28);
+  color: var(--text);
+}
+
+.modal-card h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.modal-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
 
 .toast-stack {
   position: fixed;

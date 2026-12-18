@@ -273,3 +273,56 @@ func TestAppStartupLogsConfigWarning(t *testing.T) {
 		t.Errorf("startup warning was not written to logs: %+v", state.Logs)
 	}
 }
+
+func TestAppResetAllRestoresFirstRunState(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "VTubeStudioBridge", "config.json")
+	cfg := relay.DefaultConfig()
+	cfg.AuthToken = "test-only-token"
+	cfg.ListenPort = freeUDPPort(t)
+	if err := relay.SaveConfig(path, cfg); err != nil {
+		t.Fatal(err)
+	}
+	loaded, warning := prepareConfig(path, nil)
+	if warning != "" {
+		t.Fatalf("prepareConfig warning: %s", warning)
+	}
+	app := newApp(loaded, path, "", "test-version")
+	t.Cleanup(func() { app.shutdown(context.Background()) })
+
+	if _, err := app.SaveConfig(ConfigInput{IOSIP: "192.168.1.77", VTSIP: "127.0.0.1", Smoothing: 0.5, SendRate: 45, RequestIntervalMS: 750, RequestDuration: 4}); err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+	if _, err := app.SetTheme(relay.ThemeDark); err != nil {
+		t.Fatalf("SetTheme: %v", err)
+	}
+	if !app.GetState().Enabled {
+		t.Fatal("test setup did not start forwarding")
+	}
+
+	reset, err := app.ResetAll()
+	if err != nil {
+		t.Fatalf("ResetAll: %v", err)
+	}
+	if reset.Enabled || reset.Config.Enabled || reset.Config.IOSIP != "" || reset.Config.HasAuthToken {
+		t.Errorf("reset did not return to the first-run paused state: %+v", reset)
+	}
+	if reset.Config.VTSIP != "127.0.0.1" || reset.Config.VTSURL != relay.DefaultVTSURL || reset.Config.ListenPort != relay.DefaultListenPort {
+		t.Errorf("reset did not restore default network settings: %+v", reset.Config)
+	}
+	if reset.Config.Theme != relay.ThemeSystem || reset.Config.Smoothing != relay.DefaultSmoothing || reset.Config.SendRate != relay.DefaultSendRate || reset.Config.RequestIntervalMS != relay.DefaultRequestIntervalMS || reset.Config.RequestDuration != relay.DefaultRequestDuration {
+		t.Errorf("reset did not restore default preferences: %+v", reset.Config)
+	}
+	if reset.UDP.Listening || reset.Input.Receiving {
+		t.Errorf("reset left the relay running: udp=%+v input=%+v", reset.UDP, reset.Input)
+	}
+	onDisk, err := relay.LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if onDisk != relay.DefaultConfig() {
+		t.Errorf("reset config on disk = %+v, want defaults", onDisk)
+	}
+	if len(reset.Logs) == 0 || !strings.Contains(reset.Logs[len(reset.Logs)-1].Text, "已恢复出厂设置") {
+		t.Errorf("reset was not logged: %+v", reset.Logs)
+	}
+}

@@ -182,6 +182,21 @@ func (a *App) ClearLogs() UIState {
 	return a.buildState()
 }
 
+// ResetAll restores the first-run state: empty iPhone address, default
+// network settings, default theme, no auth token and forwarding paused. The
+// OS firewall rule is external state and is intentionally left alone.
+func (a *App) ResetAll() (UIState, error) {
+	if err := a.bridge.SetEnabled(false); err != nil {
+		return a.buildState(), err
+	}
+	if err := a.bridge.UpdateConfig(relay.DefaultConfig()); err != nil {
+		return a.buildState(), err
+	}
+	a.bridge.ClearLogs()
+	a.bridge.LogLine("info", "已恢复出厂设置，所有配置和授权已清除")
+	return a.buildState(), nil
+}
+
 // CheckFirewall forces a fresh (locale-independent) status read. The cached
 // state is returned by GetState, so the four-per-second polling never spawns a
 // PowerShell process.

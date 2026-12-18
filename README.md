@@ -11,6 +11,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 - 原生窗口 + 系统 WebView2，不需要打开浏览器，不再监听 `127.0.0.1:8787`；
 - Windows 防火墙支持在配置页一键放行（弹出一次 UAC 管理员授权）；
 - 首次运行不会自动转发：先填写并保存 iPhone 地址，首次保存后自动开始；之后按 `config.json` 里记录的运行状态直接开始或保持暂停；
+- 高级选项只保留发送帧率、请求间隔、请求时长三个正整数输入（支持手动输入和悬停箭头调整），并提供带二次确认的“恢复出厂设置”；
 - 配置改存用户配置目录，并自动导入旧版 `config.json`；应用图标采用蓝底双箭头，Windows exe 已嵌入自定义图标与 DPI 清单。
 
 **浅色**
@@ -35,8 +36,8 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 
 - ✅ `go vet ./...`、`go test ./...`、`go test -race ./...` 通过。
 - ✅ UDP 请求/收包、VTube Studio 授权/注入的端到端测试通过（模拟 iPhone 真实 UDP + 模拟 VTube Studio 真实 WebSocket）：60 帧/秒、20 项参数、人脸丢失、暂停/恢复、token 复用。
-- ✅ Wails 客户端逻辑测试：首次运行保持暂停、无 iPhone 地址时拒绝开始、首次有效保存自动开始、暂停后再次保存不自动恢复、配置校验/保存/迁移、插件身份固定为项目值、token 保留、主题持久化、日志清空、重置授权、启动警告。
-- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：界面只保留 iPhone 地址 / PC VTube Studio 地址两个输入，界面无 `VTS` 缩写；高级选项只保留发送帧率、请求间隔、请求时长三项，插件名称/开发者名称输入已移除；首次运行“等待配置”、首次保存自动开始、非法 IP 报错、保存、暂停/恢复、防火墙按钮状态切换、复制/清空日志；浅色 / 深色 / 跟随系统切换及 `prefers-color-scheme` 跟随、原生标题栏调用；品牌名适配、HarmonyOS 字体加载；960×640 无横向溢出；无 JS/CSP 错误。
+- ✅ Wails 客户端逻辑测试：首次运行保持暂停、无 iPhone 地址时拒绝开始、首次有效保存自动开始、暂停后再次保存不自动恢复、配置校验/保存/迁移、插件身份固定为项目值、恢复出厂设置回到首次运行状态、token 保留、主题持久化、日志清空、重置授权、启动警告。
+- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：状态栏标签为 Bridge / iPhone / PC，连接区只保留“iPhone 地址 / PC 地址”两个输入且提示文字不换行，界面无 `VTS` 缩写；高级选项只保留发送帧率、请求间隔、请求时长三项（单位在标签后，数字只接受正整数，箭头悬停显示并位于输入框最右侧），插件名称/开发者名称输入已移除；恢复出厂设置弹窗可取消/确认并回到首次运行状态；首次运行“等待配置”、首次保存自动开始、非法 IP 报错、保存、暂停/恢复、防火墙按钮状态切换、复制/清空日志；浅色 / 深色 / 跟随系统切换及 `prefers-color-scheme` 跟随、原生标题栏调用；品牌名适配、HarmonyOS 字体加载；960×640 无横向溢出；无 JS/CSP 错误。
 - ✅ macOS Wails 窗口版可构建并成功启动进程；Windows amd64 客户端已交叉编译为 **PE32+ GUI** 单文件。
 - ⚠️ **本分支尚未在 Windows 11 实机运行验证**，也没有真实 iPhone + 真实 VTube Studio 可测。
 - ⚠️ **Windows 防火墙的 PowerShell 查询、UAC 提权、`netsh` 加规则这条路径只通过了交叉编译，未在 Windows 上实际点击过**；首次 Windows 验证请重点看 `%APPDATA%\VTubeStudioBridge\config.json`、防火墙卡片状态和 UAC 提示。
@@ -152,7 +153,7 @@ VTube Studio Bridge 周期性向 `iPhone地址:iOS端口` 发送：
 {"messageType":"iOSTrackingDataRequest","time":3,"sentBy":"VTube Studio Bridge","ports":[21412]}
 ```
 
-- `time`：0.5–10 秒，默认 3 秒；`ports`：本机监听端口（1 个）；默认每 1 秒重发一次；均在“高级选项”可调。
+- `time`：1–10 的整数秒，默认 3 秒；`ports`：本机监听端口（1 个，自动顺延）；默认每 1 秒重发一次；时间参数可在“高级选项”调整。
 - **字段名注意**：官方 iOS 应用读取的是 `time`、`sentBy`、`ports`。`timeInSeconds` / `clientName` / `port` 不是官方 iOS UDP 监听器使用的字段，本工具不会发送它们。官方示例见 [VTubeStudioBlendshapeUDPReceiverTest](https://github.com/DenchiSoft/VTubeStudioBlendshapeUDPReceiverTest)。
 - 面捕包官方字段为 PascalCase：`Timestamp`、`Hotkey`、`FaceFound`、`Rotation{x,y,z}`、`Position{x,y,z}`、`BlendShapes:[{k,v}]`、`EyeLeft`、`EyeRight`。解析器同时接受小驼峰、忽略未知字段；必须包含 `FaceFound` 和 `BlendShapes`。
 - 不按来源 IP 做硬过滤（DHCP 换地址、本机模拟器更耐用），日志会显示实际来源；异常 UDP 包不会计入数据流。
@@ -234,7 +235,7 @@ smooth = smooth + α × (target − smooth)
 | `smoothing` | 平滑系数 | 0–0.95，默认 0.35 |
 | `sendRate` | 向 VTube Studio 注入的最大帧率 | 10–120，默认 60 |
 | `requestIntervalMs` | 保活请求间隔 | 250–5000ms，默认 1000 |
-| `requestDuration` | 每次请求覆盖的秒数 | 0.5–10，默认 3 |
+| `requestDuration` | 每次请求覆盖的秒数 | 1–10 的整数，默认 3 |
 | `pluginName` / `pluginDeveloper` | 向 VTube Studio 申请的插件身份，界面不开放 | 程序固定为 `VTube Studio Bridge` / `vts-bridge-go`，启动和保存时会覆盖旧值 |
 | `theme` | 外观模式：`system` 跟随系统、`light` 浅色、`dark` 深色 | 默认 `system` |
 | `enabled` | 上次的运行状态；下次启动按此状态自动开始/保持暂停 | 全新配置默认 false；首次配置完成后为 true |
@@ -245,6 +246,8 @@ smooth = smooth + α × (target − smooth)
 `authToken` 只保存在本地配置文件中，不通过 Wails 前端状态返回。删除配置文件、在高级选项点“重置授权”，或换一台机器后，VTube Studio 会重新询问授权。若旧版程序正在使用同一个 `config.json`，不要两个版本同时运行（会争用 UDP 端口并重复请求）。
 
 插件名称和开发者名称都来自 VTube Studio 插件 API 的认证请求，会显示在 Allow 弹窗和插件列表里；token 也绑定这对身份。普通用户不需要改它们，因此界面已隐藏，并固定为项目相关的 `VTube Studio Bridge` / `vts-bridge-go`。旧配置里的 `GoRelay`、`maoatao` 等身份会被覆盖，旧 token 随之失效，首次连接时重新点一次 Allow 即可。
+
+高级选项里的“恢复出厂设置”需要二次确认：会停止转发、清除 `iosIP`、平滑/帧率/请求参数、主题、授权 token 和全部日志事件，并把 `config.json` 写回默认值，效果等同第一次打开（`enabled=false`，iPhone 地址为空，主题跟随系统）。Windows 防火墙规则属于系统级设置，不会随这个按钮删除；需要的话仍可在“网络放行”卡片重新应用或手动移除。
 
 ### 字体与图标
 
@@ -311,7 +314,7 @@ go test -race ./...
 覆盖内容：
 
 - `internal/relay/*_test.go`：映射方向/角度回绕/平滑、UDP 包解析、官方请求字段、本机监听端口被占用时自动往后顺延、`SimulatedTracking` 的 52 个 blendshape、真实的假 iPhone UDP + 假 VTube Studio WebSocket 端到端（授权、20 项注入、`faceFound=false`、暂停、token 复用）。
-- `app_test.go`：旧配置迁移、损坏配置备份、首次运行保持暂停、无地址时不能开始、首次配置自动开始、暂停状态不被后续保存覆盖、配置保存/校验、隐藏字段固定值、UIState 不泄露 token、主题设置持久化且不重启转发、日志清空、重置授权、启动警告。
+- `app_test.go`：旧配置迁移、损坏配置备份、首次运行保持暂停、无地址时不能开始、首次配置自动开始、暂停状态不被后续保存覆盖、配置保存/校验、隐藏字段固定值、恢复出厂设置回到默认状态并清除 token、UIState 不泄露 token、主题设置持久化且不重启转发、日志清空、重置授权、启动警告。
 - `internal/firewall/firewall_other_test.go`：非 Windows 平台状态和 `ErrUnsupported`。
 - 前端没有进入 `go test`：开发时使用无头 Edge + mock Wails 桥接做了交互验证（配置/日志页、校验、保存、暂停、主题切换、防火墙状态、复制/清空日志、960×640 布局）。
 
@@ -338,7 +341,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 - 原生 mac 窗口：Wails 进程可成功启动并保持运行（自动化环境无辅助功能权限，未抓取窗口截图）。
 - macOS 预览：`build-macos-app.sh` 生成的 `.app` 可执行文件、bundle 名和 `CFBundleDisplayName` 都是 `VTube Studio Bridge`；`lsappinfo` 确认系统识别到的应用名为带空格的 `VTube Studio Bridge`，Dock/应用菜单不再显示无空格的二进制名。
 - Windows 交叉编译：`dist/VTubeStudioBridge.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
-- 模拟 Wails 桥接的 UI 测试：首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”、页面只有 `cfgIosIp` / `cfgVtsIp` 两个连接输入，品牌名完整显示、HarmonyOS 字体文件可加载；填写两个 IP 并保存后使用 `ws://127.0.0.1:8001` 和固定 iPhone 端口并自动变为“转发中”；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；日志 7 行；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
+- 模拟 Wails 桥接的 UI 测试：首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”、页面只有 `cfgIosIp` / `cfgVtsIp` 两个连接输入，状态栏标签为 Bridge / iPhone / PC，两段网络提示均为单行，品牌名完整显示、HarmonyOS 字体文件可加载；三个数字项箭头初始隐藏、悬停显示并位于输入框右边缘，手动输入小数显示“仅支持正整数”并阻止保存，箭头可调整发送帧率或按 50 毫秒步进请求间隔；填写两个 IP 并保存后使用 `ws://127.0.0.1:8001` 和固定 iPhone 端口并自动变为“转发中”；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；日志 7 行；恢复出厂设置弹窗取消不改变状态，二次确认后回到空 iPhone 地址、默认数值、system 主题和“等待配置”，并清空 token；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
 - 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTube Studio 尚未验证，见第 1 节。
 
 ---

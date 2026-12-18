@@ -38,6 +38,7 @@ func TestConfigRejectsBadValues(t *testing.T) {
 		{"send rate", func(c *Config) { c.SendRate = 200 }, "发送帧率"},
 		{"request interval", func(c *Config) { c.RequestIntervalMS = 100 }, "请求间隔"},
 		{"request duration", func(c *Config) { c.RequestDuration = 11 }, "持续时间"},
+		{"fractional request duration", func(c *Config) { c.RequestDuration = 2.5 }, "持续时间"},
 		{"plugin name", func(c *Config) { c.PluginName = "ab" }, "插件名称"},
 		{"developer", func(c *Config) { c.PluginDeveloper = "" }, "开发者名称"},
 		{"theme", func(c *Config) { c.Theme = "blue" }, "主题"},
