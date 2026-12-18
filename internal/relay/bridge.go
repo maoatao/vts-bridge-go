@@ -169,7 +169,7 @@ func NewBridge(cfg Config, onConfigChange func()) *Bridge {
 		now:            time.Now,
 		processor:      NewProcessor(cfg.Smoothing),
 	}
-	b.addLog("info", "GoRelay 已启动，控制台就绪")
+	b.addLog("info", "GoRelay 已启动，服务就绪")
 	return b
 }
 
@@ -473,6 +473,26 @@ func (b *Bridge) addLog(level, text string) {
 	if len(b.logs) > maxLogEntries {
 		b.logs = append([]LogEntry(nil), b.logs[len(b.logs)-maxLogEntries:]...)
 	}
+	b.mu.Unlock()
+}
+
+// LogLine writes one event into the shared event list. It is used by the
+// desktop shell for firewall and config-path messages.
+func (b *Bridge) LogLine(level, text string) {
+	switch level {
+	case "info", "warn", "error":
+	default:
+		level = "info"
+	}
+	b.addLog(level, text)
+}
+
+// ClearLogs empties the event list. The next event continues the monotonic ID
+// sequence, which keeps frontend diffing simple.
+func (b *Bridge) ClearLogs() {
+	b.mu.Lock()
+	b.logs = make([]LogEntry, 0, 32)
+	b.logDedup = make(map[string]time.Time)
 	b.mu.Unlock()
 }
 

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>VTS Relay</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 8.5h13m0 0-4-4m4 4-4 4"/>
+            <path d="M20 15.5H7m0 0 4-4m-4 4 4 4"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>VTS Relay</strong>
+          <small>iPhone 面捕中转</small>
+        </span>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item is-active" id="navConfig" type="button" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h8M17 7h2M5 17h2M11 17h8M13 4v6M9 14v6"/>
+          </svg>
+          <span>配置</span>
+        </button>
+        <button class="nav-item" id="navLogs" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 7h14M5 12h14M5 17h9"/>
+          </svg>
+          <span>日志</span>
+          <span class="nav-count" id="navLogCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="mini-status">
+          <i id="sideDot"></i><span id="sideStatus">正在载入</span>
+        </div>
+        <div class="side-meta">
+          <span id="sideVersion">VTS Relay</span>
+          <button class="link-btn" id="btnQuit" type="button">退出</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="page-head">
+          <h1 id="pageTitle">配置</h1>
+          <p id="pageSubtitle">连接 iPhone 与 PC VTube Studio</p>
+        </div>
+        <div class="top-actions">
+          <span class="status-pill is-paused" id="runPill" role="status" aria-live="polite">
+            <i></i><span id="runPillText">载入中</span>
+          </span>
+          <button class="btn btn-ghost" id="btnSim" type="button" disabled>模拟输入</button>
+          <button class="btn btn-primary" id="btnToggle" type="button" disabled>
+            <span class="btn-dot"></span><span id="btnToggleText">开始转发</span>
+          </button>
+        </div>
+      </header>
+
+      <form class="view view-config" id="viewConfig" novalidate autocomplete="off">
+        <div class="config-scroll">
+          <div class="status-line" aria-label="连接状态">
+            <div class="status-cell" id="statusUDP">
+              <i></i>
+              <div><small>本机 UDP</small><strong id="udpText">—</strong></div>
+            </div>
+            <div class="status-cell" id="statusPhone">
+              <i></i>
+              <div><small>iPhone 输入</small><strong id="phoneText">—</strong></div>
+            </div>
+            <div class="status-cell" id="statusVTS">
+              <i></i>
+              <div><small>PC VTube Studio</small><strong id="vtsText">—</strong></div>
+            </div>
+            <div class="rate-cell" aria-label="实时帧率">
+              <span><small>输入</small><b id="rxRate">0.0</b><em>帧/秒</em></span>
+              <span><small>转发</small><b id="txRate">0.0</b><em>帧/秒</em></span>
+            </div>
+          </div>
+
+          <div class="notice" id="notice" hidden>
+            <i aria-hidden="true"></i>
+            <div><strong id="noticeTitle"></strong><span id="noticeText"></span></div>
+          </div>
+
+          <div class="config-grid">
+            <div class="form-col">
+              <section class="card">
+                <div class="card-head">
+                  <h2>连接</h2>
+                  <p>填写两端的地址；点击保存后立即生效。</p>
+                </div>
+                <div class="form-grid">
+                  <div class="field span-2">
+                    <label for="cfgIosIp">iPhone 地址</label>
+                    <input id="cfgIosIp" type="text" inputmode="decimal" placeholder="192.168.1.23" spellcheck="false" aria-describedby="iosIpHelp">
+                    <p class="help" id="iosIpHelp">在 iPhone 端 VTube Studio 设置里查看。留空时只监听，不主动请求。</p>
+                  </div>
+                  <div class="field">
+                    <label for="cfgIosPort">iPhone UDP 端口</label>
+                    <input id="cfgIosPort" type="number" min="1" max="65535" step="1" required>
+                  </div>
+                  <div class="field">
+                    <label for="cfgListenPort">本机监听端口</label>
+                    <input id="cfgListenPort" type="number" min="1" max="65535" step="1" required>
+                  </div>
+                  <div class="field span-2">
+                    <label for="cfgVtsUrl">PC VTS WebSocket 地址</label>
+                    <input id="cfgVtsUrl" type="text" inputmode="url" placeholder="ws://127.0.0.1:8001" spellcheck="false" required>
+                    <p class="help">先在 PC 端 VTS 里打开“允许插件 API 访问”。首次连接时 VTS 会弹出 Allow 窗口。</p>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-head">
+                  <h2>转发与平滑</h2>
+                  <p>输出到 VTS 的节奏和手感。</p>
+                </div>
+                <div class="field smooth-field">
+                  <div class="label-line">
+                    <label for="cfgSmoothing">平滑</label>
+                    <output id="smoothingOut" for="cfgSmoothing">35%</output>
+                  </div>
+                  <input id="cfgSmoothing" type="range" min="0" max="0.95" step="0.01" value="0.35">
+                  <div class="range-scale"><span>跟手</span><span>柔和</span><span>更稳、更迟滞</span></div>
+                </div>
+
+                <details class="advanced">
+                  <summary>
+                    <span>高级选项</span>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+                  </summary>
+                  <div class="advanced-body">
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="cfgSendRate">发送帧率</label>
+                        <div class="input-unit"><input id="cfgSendRate" type="number" min="10" max="120" step="1" required><span>帧/秒</span></div>
+                      </div>
+                      <div class="field">
+                        <label for="cfgReqInterval">请求间隔</label>
+                        <div class="input-unit"><input id="cfgReqInterval" type="number" min="250" max="5000" step="50" required><span>ms</span></div>
+                      </div>
+                      <div class="field">
+                        <label for="cfgReqDuration">每次请求持续</label>
+                        <div class="input-unit"><input id="cfgReqDuration" type="number" min="0.5" max="10" step="0.5" required><span>秒</span></div>
+                      </div>
+                      <div class="field">
+                        <label for="cfgPluginDev">开发者名称</label>
+                        <input id="cfgPluginDev" type="text" minlength="3" maxlength="32" required>
+                      </div>
+                      <div class="field span-2">
+                        <label for="cfgPluginName">插件名称</label>
+                        <input id="cfgPluginName" type="text" minlength="3" maxlength="32" required>
+                      </div>
+                    </div>
+                    <div class="token-row">
+                      <span id="tokenState">尚未授权</span>
+                      <button class="link-btn is-coral" id="btnResetAuth" type="button" disabled>重置授权</button>
+                    </div>
+                    <p class="help">请求时长 0.5–10 秒；请求间隔越短，iPhone 越不容易停止回包。</p>
+                  </div>
+                </details>
+              </section>
+            </div>
+
+            <aside class="aside-col">
+              <section class="card firewall-card" id="firewallCard">
+                <div class="card-head">
+                  <h2>网络放行</h2>
+                  <p>Windows 防火墙 · 仅专用 / 域网络</p>
+                </div>
+                <div class="fw-status" id="fwStatus">
+                  <i id="fwDot"></i>
+                  <div><strong id="fwTitle">正在检查…</strong><p id="fwText">正在读取 Windows 防火墙规则。</p></div>
+                </div>
+                <button class="btn btn-outline btn-block" id="btnFirewall" type="button" disabled>允许通过防火墙</button>
+                <p class="help" id="fwHelp">会弹出一次 UAC 管理员授权，由 Windows 添加规则。</p>
+              </section>
+
+              <section class="card steps-card">
+                <h2>连接顺序</h2>
+                <ol class="steps">
+                  <li><b>PC 端 VTube Studio</b><span>设置里开启“允许插件 API 访问”</span></li>
+                  <li><b>iPhone 端 VTube Studio</b><span>开启“3rd Party PC Clients / 第三方 PC 客户端”</span></li>
+                  <li><b>保存并开始转发</b><span>回到这里填写 iPhone 地址，VTS 弹窗点 Allow</span></li>
+                </ol>
+              </section>
+            </aside>
+          </div>
+        </div>
+
+        <footer class="savebar">
+          <p class="save-hint" id="saveHint" role="status">正在读取状态…</p>
+          <button class="btn btn-primary btn-save" id="btnSave" type="submit" disabled>保存并应用</button>
+        </footer>
+      </form>
+
+      <section class="view view-logs" id="viewLogs" aria-labelledby="logTitle" hidden>
+        <div class="log-toolbar">
+          <div class="log-summary">
+            <strong id="logTitle">事件记录</strong>
+            <span id="logSummary">0 条</span>
+          </div>
+          <div class="log-actions">
+            <label class="check"><input id="autoScroll" type="checkbox" checked><span>自动滚动</span></label>
+            <button class="btn btn-ghost btn-small" id="btnCopyLogs" type="button" disabled>复制全部</button>
+            <button class="btn btn-ghost btn-small btn-danger-ghost" id="btnClearLogs" type="button" disabled>清空</button>
+          </div>
+        </div>
+        <div class="log-panel">
+          <ol class="log-list" id="logList" aria-live="polite"></ol>
+          <div class="log-empty" id="logEmpty">
+            <strong>暂无日志</strong>
+            <span>开始转发后，连接、授权和错误事件会显示在这里。</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>

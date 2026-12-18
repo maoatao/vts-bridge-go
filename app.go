@@ -1,0 +1,246 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"runtime"
+	"sync"
+
+	"gitee.com/maoatao/vts-bridge-go/internal/firewall"
+	"gitee.com/maoatao/vts-bridge-go/internal/relay"
+	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+// ConfigInput is the editable subset of relay.Config sent by the config page.
+// Token and Enabled are deliberately not writable from the form.
+type ConfigInput struct {
+	IOSIP             string  `json:"iosIP"`
+	IOSPort           int     `json:"iosPort"`
+	ListenPort        int     `json:"listenPort"`
+	VTSURL            string  `json:"vtsURL"`
+	Smoothing         float64 `json:"smoothing"`
+	SendRate          int     `json:"sendRate"`
+	RequestIntervalMS int     `json:"requestIntervalMs"`
+	RequestDuration   float64 `json:"requestDuration"`
+	PluginName        string  `json:"pluginName"`
+	PluginDeveloper   string  `json:"pluginDeveloper"`
+}
+
+// UIState is the small state object consumed by the desktop frontend. It is
+// intentionally limited to status/settings/logs: the face preview, charts and
+// 20-parameter dashboard from the old web monitor are gone.
+type UIState struct {
+	Version    string             `json:"version"`
+	ConfigPath string             `json:"configPath"`
+	Platform   string             `json:"platform"`
+	Enabled    bool               `json:"enabled"`
+	Config     relay.PublicConfig `json:"config"`
+	UDP        relay.UDPStatus    `json:"udp"`
+	IOS        relay.IOSStatus    `json:"ios"`
+	VTS        relay.VTSStatus    `json:"vts"`
+	Input      relay.InputStatus  `json:"input"`
+	Simulate   bool               `json:"simulate"`
+	Logs       []relay.LogEntry   `json:"logs"`
+	Firewall   firewall.Status    `json:"firewall"`
+}
+
+// App is bound to the Wails frontend. The relay engine below it is unchanged:
+// the desktop shell only owns UI methods, config location and firewall status.
+type App struct {
+	version        string
+	configPath     string
+	startupWarning string
+
+	bridge *relay.Bridge
+	ctx    context.Context
+
+	mu sync.RWMutex
+	fw firewall.Status
+
+	fwOp sync.Mutex // serialises status checks and UAC elevation attempts
+}
+
+func newApp(cfg relay.Config, configPath, startupWarning, version string) *App {
+	a := &App{
+		version:        version,
+		configPath:     configPath,
+		startupWarning: startupWarning,
+		fw:             firewall.InitialStatus(),
+	}
+	a.bridge = relay.NewBridge(cfg, a.persistConfig)
+	return a
+}
+
+func (a *App) persistConfig() {
+	if a.bridge == nil {
+		return
+	}
+	if err := relay.SaveConfig(a.configPath, a.bridge.Config()); err != nil {
+		a.bridge.LogLine("error", "保存配置失败："+err.Error())
+	}
+}
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	if a.startupWarning != "" {
+		a.bridge.LogLine("warn", a.startupWarning)
+	}
+	a.bridge.Start()
+	go a.refreshFirewall()
+}
+
+func (a *App) shutdown(_ context.Context) {
+	a.bridge.Close()
+	if err := relay.SaveConfig(a.configPath, a.bridge.Config()); err != nil {
+		a.bridge.LogLine("error", "退出时保存配置失败："+err.Error())
+	}
+}
+
+// GetState is polled by the frontend roughly four times per second.
+func (a *App) GetState() UIState {
+	return a.buildState()
+}
+
+func (a *App) buildState() UIState {
+	s := a.bridge.Snapshot()
+	a.mu.RLock()
+	fw := a.fw
+	a.mu.RUnlock()
+	logs := s.Logs
+	if logs == nil {
+		logs = []relay.LogEntry{}
+	}
+	return UIState{
+		Version:    a.version,
+		ConfigPath: a.configPath,
+		Platform:   runtime.GOOS,
+		Enabled:    s.Enabled,
+		Config:     s.Config,
+		UDP:        s.UDP,
+		IOS:        s.IOS,
+		VTS:        s.VTS,
+		Input:      s.Input,
+		Simulate:   s.Simulate,
+		Logs:       logs,
+		Firewall:   fw,
+	}
+}
+
+// SaveConfig validates and applies the config page. A running bridge restarts
+// its UDP/WebSocket loops, while the saved VTS token is preserved.
+func (a *App) SaveConfig(input ConfigInput) (UIState, error) {
+	cfg := a.bridge.Config()
+	cfg.IOSIP = input.IOSIP
+	cfg.IOSPort = input.IOSPort
+	cfg.ListenPort = input.ListenPort
+	cfg.VTSURL = input.VTSURL
+	cfg.Smoothing = input.Smoothing
+	cfg.SendRate = input.SendRate
+	cfg.RequestIntervalMS = input.RequestIntervalMS
+	cfg.RequestDuration = input.RequestDuration
+	cfg.PluginName = input.PluginName
+	cfg.PluginDeveloper = input.PluginDeveloper
+	if err := a.bridge.UpdateConfig(cfg); err != nil {
+		return UIState{}, err
+	}
+	a.bridge.LogLine("info", "设置已保存并应用")
+	return a.buildState(), nil
+}
+
+func (a *App) SetEnabled(enabled bool) (UIState, error) {
+	a.bridge.SetEnabled(enabled)
+	return a.buildState(), nil
+}
+
+func (a *App) SetSimulate(enabled bool) (UIState, error) {
+	if err := a.bridge.SetSimulate(enabled); err != nil {
+		return a.buildState(), err
+	}
+	return a.buildState(), nil
+}
+
+func (a *App) ResetAuth() UIState {
+	a.bridge.ResetAuth()
+	return a.buildState()
+}
+
+func (a *App) ClearLogs() UIState {
+	a.bridge.ClearLogs()
+	return a.buildState()
+}
+
+// CheckFirewall forces a fresh (locale-independent) status read. The cached
+// state is returned by GetState, so the four-per-second polling never spawns a
+// PowerShell process.
+func (a *App) CheckFirewall() UIState {
+	a.refreshFirewall()
+	return a.buildState()
+}
+
+func (a *App) refreshFirewall() firewall.Status {
+	a.fwOp.Lock()
+	next := firewall.Check()
+	a.mu.Lock()
+	prev := a.fw
+	a.fw = next
+	a.mu.Unlock()
+	a.fwOp.Unlock()
+	a.logFirewallTransition(prev, next)
+	return next
+}
+
+// AllowFirewall opens a UAC prompt and lets an elevated helper instance add a
+// program-scoped inbound UDP rule for vts-relay.exe. It blocks until the user
+// finishes (or cancels) the prompt and the helper exits.
+func (a *App) AllowFirewall() (UIState, error) {
+	a.fwOp.Lock()
+	allowErr := firewall.Allow()
+	if allowErr != nil {
+		a.fwOp.Unlock()
+		if errors.Is(allowErr, firewall.ErrElevationCancelled) {
+			a.bridge.LogLine("info", "已取消管理员授权，防火墙规则未修改")
+		} else {
+			a.bridge.LogLine("error", "防火墙放行失败："+allowErr.Error())
+		}
+		return a.buildState(), allowErr
+	}
+
+	next := firewall.Check()
+	a.mu.Lock()
+	prev := a.fw
+	a.fw = next
+	a.mu.Unlock()
+	a.fwOp.Unlock()
+	a.logFirewallTransition(prev, next)
+
+	if next.State != "allowed" {
+		err := fmt.Errorf("规则已提交，但暂未检测到防火墙规则；请稍后重试或在 Windows 防火墙中确认")
+		a.bridge.LogLine("warn", err.Error())
+		return a.buildState(), err
+	}
+	return a.buildState(), nil
+}
+
+func (a *App) logFirewallTransition(prev, next firewall.Status) {
+	if prev.State == next.State {
+		return
+	}
+	switch next.State {
+	case "allowed":
+		a.bridge.LogLine("info", "Windows 防火墙已放行 vts-relay.exe 的 UDP 入站")
+	case "missing":
+		a.bridge.LogLine("warn", "Windows 防火墙尚未放行，iPhone 回包可能被拦截；可在配置页点击「允许通过防火墙」")
+	case "unknown":
+		if next.Message != "" {
+			a.bridge.LogLine("warn", next.Message)
+		}
+	}
+}
+
+// Quit closes the Wails window through the native runtime.
+func (a *App) Quit() {
+	if a.ctx != nil {
+		wailsruntime.Quit(a.ctx)
+	}
+}

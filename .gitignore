@@ -13,6 +13,9 @@
 
 # Local build caches used when the system Go cache is not writable
 .cache/
+/vts-relay
+wailsjs/
+build/bin/
 
 # Local runtime config contains the VTS auth token; never commit it
 config.json

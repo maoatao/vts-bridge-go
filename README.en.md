@@ -1,45 +1,54 @@
-# VTS Relay (GoRelay)
+# VTS Relay (GoRelay) — Desktop Client
 
-A small, local-only Windows desktop relay that forwards iPhone VTube Studio face tracking to the PC VTube Studio plugin API.
+A small Windows desktop relay that forwards iPhone VTube Studio face tracking to the PC VTube Studio plugin API.
 
 The full documentation is in Chinese: **[README.md](README.md)**.
 
-## What it does
+## What changed in this branch
 
-- Sends the official UDP `iOSTrackingDataRequest` to the iPhone (default port `21412`) and receives the raw 52-blendshape tracking stream.
-- Maps head pose, eye gaze/opening, mouth, brows, cheek puff and tongue-out blend shapes to 20 default VTube Studio input parameters.
-- Applies a configurable exponential smoothing filter and injects the newest frame through `InjectParameterDataRequest` at up to 60 fps.
-- Reconnects and authenticates through the VTube Studio WebSocket plugin API (`ws://127.0.0.1:8001`), reusing the saved token.
-- Ships an embedded, offline web dashboard for status, live face preview, 20 parameter bars, 30-second charts, logs and all connection settings.
-- Includes a built-in simulator for testing without an iPhone or VTube Studio.
+The browser dashboard has been replaced by a Wails v2 desktop client using the system WebView2 runtime:
 
-## Quick start
+- native window with only two pages: **配置 (Settings)** and **日志 (Logs)**;
+- no face preview, charts, dashboard cards, or HTTP web console;
+- one-click Windows Firewall allow button (UAC prompt) that adds a program-scoped inbound UDP rule;
+- config moves to the user config directory (`%APPDATA%\VTSRelay\config.json` on Windows); an old `config.json` in the working/exe directory is imported automatically when the new file is absent;
+- the Go relay core is unchanged.
 
-Build the executable first (see `## Build` below, or download it from a Release), run `vts-relay.exe` on Windows 11 and open `http://127.0.0.1:8787`. Enable the VTube Studio plugin API on PC, enable **3rd Party PC Clients** on the iPhone VTS app, fill in the iPhone IP, save, and click **Allow** in the VTube Studio popup.
+![Settings](docs/screenshots/client-config.png)
+
+## Run
+
+Double-click `vts-relay.exe` on Windows 11. Enable the VTube Studio plugin API on PC and **3rd Party PC Clients** on the iPhone VTS app, fill in the iPhone IP, save, and click **Allow** in the VTube Studio popup. If the firewall card says the rule is missing, click **允许通过防火墙** and confirm the UAC prompt.
+
+The old `http://127.0.0.1:8787` page no longer exists.
 
 ## Build
 
-Requires Go 1.21+. The only third-party dependency is `github.com/gorilla/websocket`.
+Requires Go 1.21+ and the dependencies in `go.mod` (Wails v2.8.2). No Wails CLI or Node.js is needed; the frontend is plain HTML/CSS/JS embedded with `embed.FS`.
 
 ```bash
 go test ./...
-go build -ldflags="-s -w" -o vts-relay.exe .
+./scripts/build-windows.sh     # -> dist/vts-relay.exe (Windows amd64 GUI)
 ```
 
-Cross-compile from macOS/Linux:
+The script runs the equivalent of:
 
 ```bash
-./scripts/build-windows.sh
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
+  go build -trimpath -tags "desktop,production" \
+  -ldflags="-H windowsgui -s -w -X main.version=1.1.0" \
+  -o dist/vts-relay.exe .
 ```
 
-The `dist/` directory is git-ignored: source code only in Git, release binaries attached to Releases.
+For local macOS development use a C toolchain and `go build -tags production -o vts-relay .`; `darwin_link.go` adds the `UniformTypeIdentifiers` framework missing from Wails v2.8.2's linker flags on recent macOS SDKs. In GoLand use a **Directory / Package** run configuration, not the old single-file `main.go` configuration.
+
+`dist/` is git-ignored. Source code belongs in Git; attach the executable and its SHA-256 to a GitHub/Gitee Release instead.
 
 ## Verification status
 
-Tested end to end with a fake iPhone (real UDP) and a fake VTube Studio (real WebSocket handshake and injection), plus browser-driven tests. The Windows executable has been cross-compiled, but this environment has no real iPhone, no real VTube Studio, and no Windows 11 host, so those parts remain unverified. See section 2 of [README.md](README.md) for details.
+- Go unit, race, relay end-to-end and app-controller tests pass.
+- The frontend was exercised in headless Edge with a mocked Wails bridge: config/log pages, validation, save, pause/resume, simulator, firewall state change, log copy/clear and a 960×640 window without horizontal overflow.
+- The Wails window launches on macOS; the Windows executable cross-compiles as a single GUI PE32+ file.
+- **Not verified here:** this Wails build on a real Windows 11 host, real WebView2 window behavior, the PowerShell/UAC/netsh firewall path on Windows, and a real iPhone + VTube Studio. The previous v1.0 web build's network path was verified on Windows 11 by the user; this client should be checked again on Windows before release.
 
-## Protocol notes
-
-- The iPhone expects `{"messageType":"iOSTrackingDataRequest","time":3,"sentBy":"GoRelay","ports":[21412]}`; it does **not** use the non-official `timeInSeconds` / `clientName` / `port` field names.
-- Hotkey presses are parsed but intentionally not forwarded.
-- The dashboard API is loopback-only and never returns the saved authentication token.
+See [README.md](README.md) for protocol, mapping, firewall details, troubleshooting and directory layout.
