@@ -970,6 +970,11 @@ input[type="range"]::-moz-range-thumb {
   padding: 13px 0 2px;
 }
 
+.advanced-body .form-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .token-row {
   display: flex;
   align-items: center;
@@ -1500,6 +1505,10 @@ input[type="range"]::-moz-range-thumb {
   }
 
   .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .advanced-body .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 

@@ -54,6 +54,19 @@ func TestConfigRejectsBadValues(t *testing.T) {
 	}
 }
 
+func TestConfigNormalizeLocksPluginIdentity(t *testing.T) {
+	cfg := DefaultConfig()
+	cfg.PluginName = "GoRelay"
+	cfg.PluginDeveloper = "GoRelay Local"
+	cfg.Normalize()
+	if cfg.PluginName != DefaultPluginName || cfg.PluginDeveloper != DefaultPluginDeveloper {
+		t.Errorf("plugin identity was not normalized: %q / %q", cfg.PluginName, cfg.PluginDeveloper)
+	}
+	if DefaultPluginName != "VTube Studio Bridge" || DefaultPluginDeveloper != "vts-bridge-go" {
+		t.Errorf("unexpected fixed plugin identity: %q / %q", DefaultPluginName, DefaultPluginDeveloper)
+	}
+}
+
 func TestConfigSaveLoadRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "nested", "config.json")

@@ -315,9 +315,9 @@ func (b *Bridge) ResetAuth() {
 	b.mu.Unlock()
 	if running {
 		b.startLocked()
-		b.addLog("info", "已清除 VTS 授权令牌，正在重新请求授权")
+		b.addLog("info", "已清除 VTube Studio 授权令牌，正在重新请求授权")
 	} else {
-		b.addLog("info", "已清除 VTS 授权令牌，下次开始转发时会重新询问")
+		b.addLog("info", "已清除 VTube Studio 授权令牌，下次开始转发时会重新询问")
 	}
 	b.ctrl.Unlock()
 	b.notifyConfigChange()
@@ -400,7 +400,7 @@ func (b *Bridge) startLocked() {
 	if cfg.IOSIP == "" {
 		b.addLog("info", fmt.Sprintf("UDP 已监听 :%d；尚未设置 iPhone 地址，暂不请求数据", cfg.ListenPort))
 	} else {
-		b.addLog("info", fmt.Sprintf("转发已开启：UDP :%d → PC VTS（%s）", cfg.ListenPort, cfg.VTSURL))
+		b.addLog("info", fmt.Sprintf("转发已开启：UDP :%d → PC VTube Studio（%s）", cfg.ListenPort, cfg.VTSURL))
 	}
 	if portChanged {
 		// Persist the auto-selected port so the request packets and config agree.

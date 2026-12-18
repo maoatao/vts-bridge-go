@@ -177,5 +177,5 @@ type vtsAPIError struct {
 }
 
 func (e *vtsAPIError) Error() string {
-	return fmt.Sprintf("VTS API 错误 %d: %s", e.ErrorID, e.Message)
+	return fmt.Sprintf("VTube Studio API 错误 %d: %s", e.ErrorID, e.Message)
 }

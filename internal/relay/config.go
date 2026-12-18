@@ -21,7 +21,7 @@ const (
 	DefaultRequestIntervalMS = 1000
 	DefaultRequestDuration   = 3.0
 	DefaultPluginName        = "VTube Studio Bridge"
-	DefaultPluginDeveloper   = "maoatao"
+	DefaultPluginDeveloper   = "vts-bridge-go"
 	ThemeSystem              = "system"
 	ThemeLight               = "light"
 	ThemeDark                = "dark"
@@ -119,8 +119,11 @@ func (c *Config) Normalize() {
 	if strings.HasSuffix(c.VTSURL, "/") {
 		c.VTSURL = strings.TrimRight(c.VTSURL, "/")
 	}
-	c.PluginName = strings.TrimSpace(c.PluginName)
-	c.PluginDeveloper = strings.TrimSpace(c.PluginDeveloper)
+	// The VTS plugin identity is fixed to the project; the UI does not expose
+	// it. Always overwrite legacy values so the Allow popup and token are tied
+	// to the current project identity.
+	c.PluginName = DefaultPluginName
+	c.PluginDeveloper = DefaultPluginDeveloper
 	c.Theme = strings.ToLower(strings.TrimSpace(c.Theme))
 	if c.Theme == "" {
 		c.Theme = DefaultTheme
@@ -152,10 +155,10 @@ func (c Config) Validate() error {
 	}
 	u, err := url.Parse(c.VTSURL)
 	if err != nil || (u.Scheme != "ws" && u.Scheme != "wss") || u.Hostname() == "" {
-		return fmt.Errorf("VTS WebSocket 地址格式应为 ws://127.0.0.1:8001")
+		return fmt.Errorf("VTube Studio WebSocket 地址格式应为 ws://127.0.0.1:8001")
 	}
 	if u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
-		return fmt.Errorf("VTS WebSocket 地址只能是 ws(s)://主机:端口，不要带路径、参数或账号信息")
+		return fmt.Errorf("VTube Studio WebSocket 地址只能是 ws(s)://主机:端口，不要带路径、参数或账号信息")
 	}
 	if c.Smoothing < MinSmoothing || c.Smoothing > MaxSmoothing {
 		return fmt.Errorf("平滑系数必须在 0–0.95 之间")

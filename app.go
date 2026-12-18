@@ -22,8 +22,6 @@ type ConfigInput struct {
 	SendRate          int     `json:"sendRate"`
 	RequestIntervalMS int     `json:"requestIntervalMs"`
 	RequestDuration   float64 `json:"requestDuration"`
-	PluginName        string  `json:"pluginName"`
-	PluginDeveloper   string  `json:"pluginDeveloper"`
 }
 
 // UIState is the small state object consumed by the desktop frontend. It is
@@ -132,7 +130,7 @@ func (a *App) SaveConfig(input ConfigInput) (UIState, error) {
 	cfg.IOSIP = input.IOSIP
 	vtsIP := strings.TrimSpace(input.VTSIP)
 	if net.ParseIP(vtsIP) == nil {
-		return UIState{}, fmt.Errorf("PC VTS 地址必须是有效的 IP 地址（例如 127.0.0.1）")
+		return UIState{}, fmt.Errorf("PC VTube Studio 地址必须是有效的 IP 地址（例如 127.0.0.1）")
 	}
 	// The UI intentionally hides both non-IP fields: the VTS plugin API is
 	// local plain WebSocket on fixed port 8001. Advanced users can still edit
@@ -142,8 +140,6 @@ func (a *App) SaveConfig(input ConfigInput) (UIState, error) {
 	cfg.SendRate = input.SendRate
 	cfg.RequestIntervalMS = input.RequestIntervalMS
 	cfg.RequestDuration = input.RequestDuration
-	cfg.PluginName = input.PluginName
-	cfg.PluginDeveloper = input.PluginDeveloper
 	if err := a.bridge.UpdateConfig(cfg); err != nil {
 		return UIState{}, err
 	}

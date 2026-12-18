@@ -23,8 +23,8 @@ import (
 
 var (
 	addr    = flag.String("addr", "127.0.0.1:8001", "WebSocket 监听地址")
-	token   = flag.String("token", "mock-vts-token", "模拟 VTS 颁发的授权令牌")
-	version = flag.String("version", "mock-vts-1.0.0", "返回给客户端的 VTS 版本号")
+	token   = flag.String("token", "mock-vts-token", "模拟 VTube Studio 颁发的授权令牌")
+	version = flag.String("version", "mock-vts-1.0.0", "返回给客户端的 VTube Studio 版本号")
 	quiet   = flag.Bool("quiet", false, "不打印每秒注入统计")
 )
 

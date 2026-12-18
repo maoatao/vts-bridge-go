@@ -34,9 +34,9 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 本分支的实际验证范围：
 
 - ✅ `go vet ./...`、`go test ./...`、`go test -race ./...` 通过。
-- ✅ UDP 请求/收包、VTS 授权/注入的端到端测试通过（模拟 iPhone 真实 UDP + 模拟 VTS 真实 WebSocket）：60 帧/秒、20 项参数、人脸丢失、暂停/恢复、token 复用。
-- ✅ Wails 客户端逻辑测试：首次运行保持暂停、无 iPhone 地址时拒绝开始、首次有效保存自动开始、暂停后再次保存不自动恢复、配置校验/保存/迁移、token 保留、主题持久化、日志清空、重置授权、启动警告。
-- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：界面只保留 iPhone 地址 / PC VTS 地址两个输入；首次运行“等待配置”、首次保存自动开始、非法 IP 报错、保存、暂停/恢复、防火墙按钮状态切换、复制/清空日志；浅色 / 深色 / 跟随系统切换及 `prefers-color-scheme` 跟随、原生标题栏调用；品牌名适配、HarmonyOS 字体加载；960×640 无横向溢出；无 JS/CSP 错误。
+- ✅ UDP 请求/收包、VTube Studio 授权/注入的端到端测试通过（模拟 iPhone 真实 UDP + 模拟 VTube Studio 真实 WebSocket）：60 帧/秒、20 项参数、人脸丢失、暂停/恢复、token 复用。
+- ✅ Wails 客户端逻辑测试：首次运行保持暂停、无 iPhone 地址时拒绝开始、首次有效保存自动开始、暂停后再次保存不自动恢复、配置校验/保存/迁移、插件身份固定为项目值、token 保留、主题持久化、日志清空、重置授权、启动警告。
+- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：界面只保留 iPhone 地址 / PC VTube Studio 地址两个输入，界面无 `VTS` 缩写；高级选项只保留发送帧率、请求间隔、请求时长三项，插件名称/开发者名称输入已移除；首次运行“等待配置”、首次保存自动开始、非法 IP 报错、保存、暂停/恢复、防火墙按钮状态切换、复制/清空日志；浅色 / 深色 / 跟随系统切换及 `prefers-color-scheme` 跟随、原生标题栏调用；品牌名适配、HarmonyOS 字体加载；960×640 无横向溢出；无 JS/CSP 错误。
 - ✅ macOS Wails 窗口版可构建并成功启动进程；Windows amd64 客户端已交叉编译为 **PE32+ GUI** 单文件。
 - ⚠️ **本分支尚未在 Windows 11 实机运行验证**，也没有真实 iPhone + 真实 VTube Studio 可测。
 - ⚠️ **Windows 防火墙的 PowerShell 查询、UAC 提权、`netsh` 加规则这条路径只通过了交叉编译，未在 Windows 上实际点击过**；首次 Windows 验证请重点看 `%APPDATA%\VTubeStudioBridge\config.json`、防火墙卡片状态和 UAC 提示。
@@ -53,20 +53,20 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 3. iPhone 端 VTube Studio：设置最下方打开 **“3rd Party PC Clients / 第三方 PC 客户端”**，记下手机 IP 和端口（默认 `21412`）。手机与 PC 必须在同一局域网。
 4. 在客户端 **配置** 页填写：
    - **iPhone 地址**：手机显示的 IPv4 地址；
-   - **PC VTS 地址**：通常为 `127.0.0.1`；VTS 在另一台电脑上时填那台电脑的 IP；
+   - **PC VTube Studio 地址**：通常为 `127.0.0.1`；VTube Studio 在另一台电脑上时填那台电脑的 IP；
    - 点击右下角 **保存并应用**。第一次填写 iPhone 地址并保存后，转发会自动开始，不需要再点“开始转发”。
-5. 首次连接 VTS 时会弹出插件授权窗口（默认插件身份为 **VTube Studio Bridge / maoatao**），点击 **Allow**。顶部状态应变为“转发中”。
+5. 首次连接 VTube Studio 时会弹出插件授权窗口（插件身份固定为 **VTube Studio Bridge / vts-bridge-go**），点击 **Allow**。顶部状态应变为“转发中”。
 6. 如果状态是“已请求，等待回包”或一直没有数据：
    - 看右侧 **网络放行** 卡片；
    - 如果是“尚未放行”，点击 **允许通过防火墙**，在 UAC 提示中允许管理员操作；
    - 请确认 Windows 当前网络为“专用网络”，并且手机与 PC 在同一个 Wi-Fi/子网。
 7. 想看事件：点左侧 **日志**。配置页和日志页的内容会持续自动刷新。
 
-界面只保留 **iPhone 地址** 和 **PC VTS 地址** 两个网络输入，不开放容易填错的端口/协议：
+界面只保留 **iPhone 地址** 和 **PC VTube Studio 地址** 两个网络输入，不开放容易填错的端口/协议：
 
-- iPhone 端 VTS UDP 监听端口固定按官方默认值 `21412` 使用；
+- iPhone 端 VTube Studio UDP 监听端口固定按官方默认值 `21412` 使用；
 - 本机监听端口从配置里的 `listenPort`（默认 `21412`）开始自动寻找空闲端口，被占用就顺序尝试 `21413`、`21414`…（最多连续 100 个），实际端口自动写入请求包并在状态栏显示；
-- PC VTS 插件 API 固定按 `ws://<PC VTS 地址>:8001` 连接（VTS 官方插件 API 是本机明文 WebSocket，默认端口 8001；没有 wss 选项）。
+- PC VTube Studio 插件 API 固定按 `ws://<PC VTube Studio 地址>:8001` 连接（VTube Studio 官方插件 API 是本机明文 WebSocket，默认端口 8001；没有 wss 选项）。
 
 > Windows 11 自带 WebView2 运行时；精简版系统或旧系统若窗口空白/提示缺少 WebView2，请安装微软的 WebView2 Runtime。
 >
@@ -74,10 +74,10 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 
 **关于“首次不转发”的状态保存：**
 
-- 全新安装没有 `config.json` 时，默认 `enabled=false`，UDP 不会开始监听，VTS 也不会收到连接/授权请求；顶部显示“等待配置”，开始按钮保持禁用。
+- 全新安装没有 `config.json` 时，默认 `enabled=false`，UDP 不会开始监听，VTube Studio 也不会收到连接/授权请求；顶部显示“等待配置”，开始按钮保持禁用。
 - 第一次成功保存了有效的 iPhone 地址后，会自动开始转发并把 `enabled=true` 写入 `config.json`。
 - 之后每次保存设置都会沿用当时的运行/暂停状态；点“暂停转发”会把 `enabled=false` 持久化，下次打开保持暂停，不会偷偷恢复。
-- `config.json` 就是本应用的状态存储：除了连接设置，还保存 `theme`、`enabled`、VTS `authToken` 等。删除它可恢复首次运行状态（会失去 token）。
+- `config.json` 就是本应用的状态存储：除了连接设置，还保存 `theme`、`enabled`、VTube Studio `authToken` 等。删除它可恢复首次运行状态（会失去 token）。
 
 ![首次运行：等待配置](docs/screenshots/client-first-run.png)
 
@@ -116,7 +116,7 @@ Windows 上监听 UDP 端口后，iPhone 的回包可能被 Windows Defender 防
   - 规则名：`VTube Studio Bridge UDP-In`
 - 规则按程序添加，**不是写死端口**，所以本机监听端口自动顺延后不需要重新放行。
 - 程序平时不以管理员身份运行，也不需要一直提权；UAC 只用于添加规则的那一次操作。
-- 规则添加时会顺带清理旧版本使用的 `VTS Relay UDP-In` 规则，避免遗留旧规则。
+- 规则添加时会顺带清理旧版本使用的 `VTube Studio Relay UDP-In` 规则，避免遗留旧规则。
 - 如果移动了 exe 的位置，回到配置页点 **重新应用规则** 即可刷新路径。
 - 规则只对“专用 / 域”网络生效。若 Windows 把当前 Wi-Fi 识别为“公用网络”，需要在 Windows 网络设置里改为“专用网络”，规则才会应用。
 - 第三方防火墙（火绒、360、公司终端防护等）不受 Windows 防火墙 API 控制，仍可能需要手动放行。
@@ -134,7 +134,7 @@ netsh advfirewall firewall delete rule name="VTube Studio Bridge UDP-In"
 
 ```text
                        iOSTrackingDataRequest (UDP)
-        iPhone VTS  ◀──────────────────────────────────  VTube Studio Bridge
+        iPhone VTube Studio  ◀──────────────────────────────────  VTube Studio Bridge
         UDP :21412                                      UDP 监听 :21412
              │
              │ 每帧：Timestamp / FaceFound / 52×BlendShapes /
@@ -162,28 +162,28 @@ VTube Studio Bridge 周期性向 `iPhone地址:iOS端口` 发送：
 
 连接 `ws://127.0.0.1:8001` 后：
 
-1. 无 token：`AuthenticationTokenRequest` → 用户在 VTS 弹窗点 Allow → `AuthenticationTokenResponse`，token 存入 `config.json`。
+1. 无 token：`AuthenticationTokenRequest` → 用户在 VTube Studio 弹窗点 Allow → `AuthenticationTokenResponse`，token 存入 `config.json`。
 2. `AuthenticationRequest` → `AuthenticationResponse.authenticated=true`。
-3. `APIStateRequest` 获取 VTS 版本。
+3. `APIStateRequest` 获取 VTube Studio 版本。
 4. 注入循环：有新帧时发送 `InjectParameterDataRequest`（`mode:"set"`、`faceFound`、`parameterValues`），默认 60 帧/秒、只发最新帧。
 
 行为细节：
 
-- 单独的读协程持续排空 VTS 响应；注入相关的 `APIError` 进入日志。
+- 单独的读协程持续排空 VTube Studio 响应；注入相关的 `APIError` 进入日志。
 - 旧 token 无效时清掉并重新请求一次；用户拒绝授权（API Error 50）后不会每几秒反复弹窗，而是提示“先暂停再开始转发”。
 - 断线自动重连（1s 起、最长 5s）；保存设置/暂停/开始会重启 UDP 和 WS 循环，但复用已有 token。
-- 若当前 VTS 缺少 20 个默认输入中的任意一个，整包会返回 `InjectDataParamNameNotFound`（453），日志页会提示；正常版本 VTS 均提供这些默认输入。
+- 若当前 VTube Studio 缺少 20 个默认输入中的任意一个，整包会返回 `InjectDataParamNameNotFound`（453），日志页会提示；正常版本 VTube Studio 均提供这些默认输入。
 - token 只存在本地配置中，**不会**通过 Wails 状态对象传给前端。
 
 ---
 
 ## 5. 参数映射
 
-只做“原始数值 → VTS 输入参数”的逐项换算；没有 VBridger 音节、嘴型求解或模型绑定。所有值限制在 VTS 默认输入范围内。
+只做“原始数值 → VTube Studio 输入参数”的逐项换算；没有 VBridger 音节、嘴型求解或模型绑定。所有值限制在 VTube Studio 默认输入范围内。
 
 记号：`wrap` 把角度折到 `[-180,180)`；`clamp(x,a,b)` 截断。
 
-| VTS 参数 | 输入 | 规则 |
+| VTube Studio 参数 | 输入 | 规则 |
 | --- | --- | --- |
 | `FaceAngleX` | `Rotation.x` | `clamp(wrap(Rotation.x), -30, 30)` |
 | `FaceAngleY` | `Rotation.y` | `clamp(-wrap(Rotation.y), -30, 30)` |
@@ -204,7 +204,7 @@ VTube Studio Bridge 周期性向 `iPhone地址:iOS端口` 发送：
 | `CheekPuff` | `cheekPuff` | `clamp(..., 0, 1)` |
 | `TongueOut` | `tongueOut` | `clamp(..., 0, 1)` |
 
-方向约定：`Rotation.x > 0` 时头向画面右转；`Rotation.y < 0` 表示抬头；`Rotation.z < 0` 表示头向画面右侧倾；`Position.x < 0` 表示脸向画面右移。眼球旋转按公开的 VTS iOS 实测约定换算（`.y` 水平、`.x` 垂直，向上为负）。
+方向约定：`Rotation.x > 0` 时头向画面右转；`Rotation.y < 0` 表示抬头；`Rotation.z < 0` 表示头向画面右侧倾；`Position.x < 0` 表示脸向画面右移。眼球旋转按公开的 VTube Studio iOS 实测约定换算（`.y` 水平、`.x` 垂直，向上为负）。
 
 其余 32 个 ARKit 通道不注入；需要更细的表情请使用 VBridger 等专用方案。
 
@@ -232,17 +232,19 @@ smooth = smooth + α × (target − smooth)
 | `listenPort` | 本机接收面捕包的起始端口；被占用时启动时自动往后顺延，实际端口写入请求包并回写本字段 | 默认 21412；可手工编辑 config.json 改变起始值 |
 | `vtsURL` | PC VTube Studio WebSocket 地址；界面只填 IP，保存时固定拼成 `ws://<IP>:8001` | 默认 `ws://127.0.0.1:8001` |
 | `smoothing` | 平滑系数 | 0–0.95，默认 0.35 |
-| `sendRate` | 向 VTS 注入的最大帧率 | 10–120，默认 60 |
+| `sendRate` | 向 VTube Studio 注入的最大帧率 | 10–120，默认 60 |
 | `requestIntervalMs` | 保活请求间隔 | 250–5000ms，默认 1000 |
 | `requestDuration` | 每次请求覆盖的秒数 | 0.5–10，默认 3 |
-| `pluginName` / `pluginDeveloper` | 向 VTS 申请的插件身份 | 各 3–32 字符，新配置默认 VTube Studio Bridge / maoatao；旧配置导入时保留原值 |
+| `pluginName` / `pluginDeveloper` | 向 VTube Studio 申请的插件身份，界面不开放 | 程序固定为 `VTube Studio Bridge` / `vts-bridge-go`，启动和保存时会覆盖旧值 |
 | `theme` | 外观模式：`system` 跟随系统、`light` 浅色、`dark` 深色 | 默认 `system` |
 | `enabled` | 上次的运行状态；下次启动按此状态自动开始/保持暂停 | 全新配置默认 false；首次配置完成后为 true |
-| `authToken` | VTS 授权后自动写入；**不要分享** | 自动管理，可不手写 |
+| `authToken` | VTube Studio 授权后自动写入；**不要分享** | 自动管理，可不手写 |
 
-`theme` 在配置页右下角的“外观”分段控件里立即切换，不需要点“保存并应用”，也不会重启 UDP / VTS 连接；程序同时缓存到前端 `localStorage`，用于下次启动时在配置读取完成前就绘制正确主题。`system` 模式会监听系统外观变化；切换主题时还会调用 Wails 的 `WindowSetLightTheme` / `WindowSetDarkTheme` / `WindowSetSystemDefaultTheme` 同步原生标题栏。
+`theme` 在配置页右下角的“外观”分段控件里立即切换，不需要点“保存并应用”，也不会重启 UDP / VTube Studio 连接；程序同时缓存到前端 `localStorage`，用于下次启动时在配置读取完成前就绘制正确主题。`system` 模式会监听系统外观变化；切换主题时还会调用 Wails 的 `WindowSetLightTheme` / `WindowSetDarkTheme` / `WindowSetSystemDefaultTheme` 同步原生标题栏。
 
-`authToken` 只保存在本地配置文件中，不通过 Wails 前端状态返回。删除配置文件、在高级选项点“重置授权”，或换一台机器后，VTS 会重新询问授权。若旧版程序正在使用同一个 `config.json`，不要两个版本同时运行（会争用 UDP 端口并重复请求）。
+`authToken` 只保存在本地配置文件中，不通过 Wails 前端状态返回。删除配置文件、在高级选项点“重置授权”，或换一台机器后，VTube Studio 会重新询问授权。若旧版程序正在使用同一个 `config.json`，不要两个版本同时运行（会争用 UDP 端口并重复请求）。
+
+插件名称和开发者名称都来自 VTube Studio 插件 API 的认证请求，会显示在 Allow 弹窗和插件列表里；token 也绑定这对身份。普通用户不需要改它们，因此界面已隐藏，并固定为项目相关的 `VTube Studio Bridge` / `vts-bridge-go`。旧配置里的 `GoRelay`、`maoatao` 等身份会被覆盖，旧 token 随之失效，首次连接时重新点一次 Allow 即可。
 
 ### 字体与图标
 
@@ -308,14 +310,14 @@ go test -race ./...
 
 覆盖内容：
 
-- `internal/relay/*_test.go`：映射方向/角度回绕/平滑、UDP 包解析、官方请求字段、本机监听端口被占用时自动往后顺延、`SimulatedTracking` 的 52 个 blendshape、真实的假 iPhone UDP + 假 VTS WebSocket 端到端（授权、20 项注入、`faceFound=false`、暂停、token 复用）。
-- `app_test.go`：旧配置迁移、损坏配置备份、首次运行保持暂停、无地址时不能开始、首次配置自动开始、暂停状态不被后续保存覆盖、配置保存/校验、UIState 不泄露 token、主题设置持久化且不重启转发、日志清空、重置授权、启动警告。
+- `internal/relay/*_test.go`：映射方向/角度回绕/平滑、UDP 包解析、官方请求字段、本机监听端口被占用时自动往后顺延、`SimulatedTracking` 的 52 个 blendshape、真实的假 iPhone UDP + 假 VTube Studio WebSocket 端到端（授权、20 项注入、`faceFound=false`、暂停、token 复用）。
+- `app_test.go`：旧配置迁移、损坏配置备份、首次运行保持暂停、无地址时不能开始、首次配置自动开始、暂停状态不被后续保存覆盖、配置保存/校验、隐藏字段固定值、UIState 不泄露 token、主题设置持久化且不重启转发、日志清空、重置授权、启动警告。
 - `internal/firewall/firewall_other_test.go`：非 Windows 平台状态和 `ErrUnsupported`。
 - 前端没有进入 `go test`：开发时使用无头 Edge + mock Wails 桥接做了交互验证（配置/日志页、校验、保存、暂停、主题切换、防火墙状态、复制/清空日志、960×640 布局）。
 
-### 8.2 完整回环联调（假 iPhone + 假 VTS + 真客户端）
+### 8.2 完整回环联调（假 iPhone + 假 VTube Studio + 真客户端）
 
-客户端已移除“模拟输入”按钮。下面的 `cmd/sim` 和 `cmd/mockvts` 只是开发用的假设备：`cmd/sim` 占 UDP `21412`，VTube Studio Bridge 监听 UDP `21413`，模拟 VTS WebSocket 占 TCP `18001`。复制 [sim-config.example.json](sim-config.example.json) 为 `sim-config.json`，开三个终端：
+客户端已移除“模拟输入”按钮。下面的 `cmd/sim` 和 `cmd/mockvts` 只是开发用的假设备：`cmd/sim` 占 UDP `21412`，VTube Studio Bridge 监听 UDP `21413`，模拟 VTube Studio WebSocket 占 TCP `18001`。复制 [sim-config.example.json](sim-config.example.json) 为 `sim-config.json`，开三个终端：
 
 ```bash
 # 终端 1：假 PC VTube Studio（自动同意插件授权、打印注入计数）
@@ -337,7 +339,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 - macOS 预览：`build-macos-app.sh` 生成的 `.app` 可执行文件、bundle 名和 `CFBundleDisplayName` 都是 `VTube Studio Bridge`；`lsappinfo` 确认系统识别到的应用名为带空格的 `VTube Studio Bridge`，Dock/应用菜单不再显示无空格的二进制名。
 - Windows 交叉编译：`dist/VTubeStudioBridge.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
 - 模拟 Wails 桥接的 UI 测试：首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”、页面只有 `cfgIosIp` / `cfgVtsIp` 两个连接输入，品牌名完整显示、HarmonyOS 字体文件可加载；填写两个 IP 并保存后使用 `ws://127.0.0.1:8001` 和固定 iPhone 端口并自动变为“转发中”；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；日志 7 行；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
-- 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTS 尚未验证，见第 1 节。
+- 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTube Studio 尚未验证，见第 1 节。
 
 ---
 
@@ -346,12 +348,12 @@ go run -tags production . -config "$PWD/sim-config.json"
 | 现象 | 排查 |
 | --- | --- |
 | 窗口空白、一直显示“后台未响应” | 等待 1–2 秒看是否恢复；确认不是从源码用“单文件运行配置”启动（见第 7 节 GoLand 提示）；Windows 上确认 WebView2 Runtime 存在。重启客户端，再看日志页。 |
-| 顶部“VTS 未连接” | 启动 PC VTS；确认“允许插件 API 访问”已打开；检查 PC VTS 地址是否正确（插件 API 固定连 `ws://该IP:8001`）；查看配置页黄色/红色提示与日志。 |
-| “等待 VTS 授权”一直不动 | 切到 PC 的 VTube Studio 窗口，看是否被遮挡了 Allow 弹窗；如果之前点了 Deny，页面会提示，先暂停再开始转发重试。 |
+| 顶部“VTube Studio 未连接” | 启动 PC VTube Studio；确认“允许插件 API 访问”已打开；检查 PC VTube Studio 地址是否正确（插件 API 固定连 `ws://该IP:8001`）；查看配置页黄色/红色提示与日志。 |
+| “等待 VTube Studio 授权”一直不动 | 切到 PC 的 VTube Studio 窗口，看是否被遮挡了 Allow 弹窗；如果之前点了 Deny，页面会提示，先暂停再开始转发重试。 |
 | “已请求，等待回包” / “还没有收到 iPhone 回包” | 手机与 PC 同一 Wi-Fi；iPhone 已开启第三方 PC 客户端；iPhone 地址/端口正确；先在“网络放行”卡片点“允许通过防火墙”；Windows 网络设为“专用网络”；确认 Windows 防火墙或第三方安全软件没有拦截。 |
 | 防火墙按钮点击后没反应/报错 | 检查 UAC 是否被取消；Windows 不是专用/域网络；公司策略或第三方防火墙可能禁止 `netsh`；把报错日志保留。如果 `netsh` 添加失败，可手动放行 `VTubeStudioBridge.exe` 的 UDP 入站。 |
 | 已放行但 iPhone 还是没有回包 | 可能你之前手动放行的是旧端口/其他程序；尝试“重新应用规则”；也检查手机热点、Wi-Fi 隔离、路由器 AP 隔离。 |
-| 参数条/状态正常但模型不动 | VTS 只接收“输入参数”，模型设置里需把 `FaceAngleX/Y/Z`、`EyeOpenLeft/Right`、`MouthOpen` 等输入映射到 Live2D 输出。若同时运行 VBridger 等占用同一参数的插件，先停掉它们。 |
+| 参数条/状态正常但模型不动 | VTube Studio 只接收“输入参数”，模型设置里需把 `FaceAngleX/Y/Z`、`EyeOpenLeft/Right`、`MouthOpen` 等输入映射到 Live2D 输出。若同时运行 VBridger 等占用同一参数的插件，先停掉它们。 |
 | 本机端口被占用 / 配置写入失败 | 程序会自动顺延查找本机空闲端口；如果 100 个连续端口都失败，先关闭占用 UDP 的程序再重试。配置写入失败时把 exe 放在可写目录，或用 `-config` 指向可写路径。 |
 | iPhone 发一两秒就停 | 高级选项里请求间隔/持续时长默认是每 1 秒请求 3 秒；网络很差时可把持续时长调到 5–8 秒（不要超过 10 秒）。 |
 | Windows SmartScreen 提示未知发布者 | exe 未签名，常见提示。仅在信任本仓库源码/构建产物时点“更多信息 → 仍要运行”；也可按第 7 节自行构建。 |
@@ -362,7 +364,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 ## 10. 已知边界与声明
 
 - 仅面向个人本地使用；**本分支的 Wails 客户端没有在真实 iPhone + 真实 PC VTube Studio 上验证，也没有在 Windows 11 上运行过**（Windows 上只做了交叉编译）。
-- 使用 VTube Studio 公开的 iOS UDP 监听接口和 WebSocket 插件 API，不修改 VTS 进程、不做破解。通过“第三方 PC 客户端”数据喂模型是否能替代 Pro 功能、是否符合你所用 VTS 版本的使用条款，请自行确认。不是 DenchiSoft 官方产品，也不受其支持。
+- 使用 VTube Studio 公开的 iOS UDP 监听接口和 WebSocket 插件 API，不修改 VTube Studio 进程、不做破解。通过“第三方 PC 客户端”数据喂模型是否能替代 Pro 功能、是否符合你所用 VTube Studio 版本的使用条款，请自行确认。不是 DenchiSoft 官方产品，也不受其支持。
 - 只转发 20 个基础面捕输入；热键、高级嘴型、自定义参数、模型加载/换装、表情激活等 API 不使用。
 - 自动防火墙放行只针对 Windows Defender 防火墙、当前 exe、UDP 入站、专用/域网络；第三方防火墙和系统策略可能仍需手动处理。
 - 配置里的 `authToken` 是明文；分享配置、日志或截图前检查并删除它。程序不会通过前端状态对象返回 token。
@@ -388,10 +390,10 @@ go run -tags production . -config "$PWD/sim-config.json"
 │   └── fonts/               # HarmonyOS Sans SC + 字体许可
 ├── build/                   # 图标源文件、PNG/ICO/ICNS、Windows DPI 清单
 ├── rsrc_windows_amd64.syso  # Windows exe 图标与清单资源（go build 自动链接）
-├── internal/relay/          # UDP、VTS WS、映射、平滑、生命周期（及 cmd/sim 用的数据生成器）
+├── internal/relay/          # UDP、VTube Studio WS、映射、平滑、生命周期（及 cmd/sim 用的数据生成器）
 ├── internal/firewall/       # Windows 防火墙检测、UAC 助手、规则管理
 ├── cmd/sim/                 # 假 iPhone（UDP 回包）
-├── cmd/mockvts/             # 假 PC VTS（WS 插件 API）
+├── cmd/mockvts/             # 假 PC VTube Studio（WS 插件 API）
 ├── config.example.json
 ├── sim-config.example.json
 ├── scripts/build-windows.sh
@@ -405,5 +407,5 @@ go run -tags production . -config "$PWD/sim-config.json"
 
 - [VTube Studio Public API README](https://github.com/DenchiSoft/VTubeStudio)
 - [VTubeStudioBlendshapeUDPReceiverTest](https://github.com/DenchiSoft/VTubeStudioBlendshapeUDPReceiverTest)
-- [VTS Model Settings / 支持的输入参数](https://github.com/DenchiSoft/VTubeStudio/wiki/VTS-Model-Settings)
+- [VTube Studio Model Settings / 支持的输入参数](https://github.com/DenchiSoft/VTubeStudio/wiki/VTS-Model-Settings)
 - [Wails v2 文档](https://wails.io/)

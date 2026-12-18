@@ -12,7 +12,8 @@ The browser dashboard has been replaced by a Wails v2 desktop client using the s
 - no face preview, charts, dashboard cards, HTTP web console, or built-in simulator;
 - Apple-style grouped settings UI with light, dark and follow-system appearance modes (system blue accent; native title bar synced);
 - one-click Windows Firewall allow button (UAC prompt) that adds a program-scoped inbound UDP rule;
-- the settings UI only asks for two addresses: the iPhone IP and the PC VTS IP. The iPhone-side UDP port stays at the official default `21412`; the local listening port starts at `21412` and automatically walks forward to the first free port when occupied; the PC plugin API connection is fixed to `ws://<PC VTS IP>:8001` (plain local WebSocket, no wss option);
+- the settings UI only asks for two addresses: the iPhone IP and the PC VTube Studio IP. The iPhone-side UDP port stays at the official default `21412`; the local listening port starts at `21412` and automatically walks forward to the first free port when occupied; the PC plugin API connection is fixed to `ws://<PC VTube Studio IP>:8001` (plain local WebSocket, no wss option);
+- the VTube Studio plugin identity is fixed to **VTube Studio Bridge / vts-bridge-go** and is not editable in the UI; a legacy identity/token will be replaced and VTube Studio asks for Allow again once;
 - custom blue double-arrow app icon embedded in the Windows exe (plus a DPI-aware manifest);
 - config moves to the user config directory (`%APPDATA%\VTubeStudioBridge\config.json` on Windows); legacy configs from the working/exe directory and `%APPDATA%\VTSRelay` are imported automatically when the new file is absent;
 - first run starts paused: a fresh config has `enabled=false` and no iPhone address; the first valid setup starts forwarding automatically, and later launches restore the saved running/paused state from `config.json`;
@@ -25,7 +26,7 @@ Dark mode and the logs page are shown in [README.md](README.md).
 
 ## Run
 
-Double-click `VTubeStudioBridge.exe` on Windows 11. Enable the VTube Studio plugin API on PC and **3rd Party PC Clients** on the iPhone VTS app, fill in the iPhone IP and the PC VTS IP (usually `127.0.0.1`), and save. The first valid save starts forwarding automatically and triggers the VTube Studio **Allow** popup; future launches restore the saved state. If the firewall card says the rule is missing, click **允许通过防火墙** and confirm the UAC prompt.
+Double-click `VTubeStudioBridge.exe` on Windows 11. Enable the VTube Studio plugin API on PC and **3rd Party PC Clients** on the iPhone VTube Studio app, fill in the iPhone IP and the PC VTube Studio IP (usually `127.0.0.1`), and save. The first valid save starts forwarding automatically and triggers the VTube Studio **Allow** popup; future launches restore the saved state. If the firewall card says the rule is missing, click **允许通过防火墙** and confirm the UAC prompt.
 
 The old `http://127.0.0.1:8787` page no longer exists.
 

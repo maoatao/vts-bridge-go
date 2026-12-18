@@ -119,21 +119,21 @@
                   <div class="field">
                     <label for="cfgIosIp">iPhone 地址</label>
                     <input id="cfgIosIp" type="text" inputmode="decimal" placeholder="192.168.1.23" spellcheck="false" aria-describedby="iosIpHelp">
-                    <p class="help" id="iosIpHelp">手机端 VTube Studio 显示的本机地址。</p>
+                    <p class="help" id="iosIpHelp">在手机端 VTube Studio 中查看。</p>
                   </div>
                   <div class="field">
-                    <label for="cfgVtsIp">PC VTS 地址</label>
+                    <label for="cfgVtsIp">PC VTube Studio 地址</label>
                     <input id="cfgVtsIp" type="text" inputmode="decimal" placeholder="127.0.0.1" spellcheck="false" aria-describedby="vtsIpHint">
-                    <p class="help" id="vtsIpHint">通常为 127.0.0.1；VTS 在另一台电脑时填那台电脑的 IP。</p>
+                    <p class="help" id="vtsIpHint">通常为 127.0.0.1；VTube Studio 在另一台电脑时填那台电脑的 IP。</p>
                   </div>
-                  <p class="help span-2">先在 PC 端 VTS 里打开“允许插件 API 访问”。首次连接时 VTS 会弹出 Allow 窗口。</p>
+                  <p class="help span-2">先在 PC 端 VTube Studio 里打开“允许插件 API 访问”。首次连接时 VTube Studio 会弹出 Allow 窗口。</p>
                 </div>
               </section>
 
               <section class="card">
                 <div class="card-head">
                   <h2>转发与平滑</h2>
-                  <p>输出到 VTS 的节奏和手感。</p>
+                  <p>输出到 VTube Studio 的节奏和手感。</p>
                 </div>
                 <div class="field smooth-field">
                   <div class="label-line">
@@ -150,7 +150,7 @@
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
                   </summary>
                   <div class="advanced-body">
-                    <div class="form-grid">
+                    <div class="form-grid advanced-grid">
                       <div class="field">
                         <label for="cfgSendRate">发送帧率</label>
                         <div class="input-unit"><input id="cfgSendRate" type="number" min="10" max="120" step="1" required><span>帧/秒</span></div>
@@ -162,14 +162,6 @@
                       <div class="field">
                         <label for="cfgReqDuration">每次请求持续</label>
                         <div class="input-unit"><input id="cfgReqDuration" type="number" min="0.5" max="10" step="0.5" required><span>秒</span></div>
-                      </div>
-                      <div class="field">
-                        <label for="cfgPluginDev">开发者名称</label>
-                        <input id="cfgPluginDev" type="text" minlength="3" maxlength="32" required>
-                      </div>
-                      <div class="field span-2">
-                        <label for="cfgPluginName">插件名称</label>
-                        <input id="cfgPluginName" type="text" minlength="3" maxlength="32" required>
                       </div>
                     </div>
                     <div class="token-row">

@@ -8,7 +8,7 @@
     'viewConfig', 'viewLogs', 'statusUDP', 'statusPhone', 'statusVTS', 'udpText', 'phoneText',
     'vtsText', 'rxRate', 'txRate', 'notice', 'noticeTitle', 'noticeText', 'cfgIosIp', 'cfgVtsIp',
     'cfgSmoothing', 'smoothingOut', 'cfgSendRate', 'cfgReqInterval',
-    'cfgReqDuration', 'cfgPluginDev', 'cfgPluginName', 'tokenState', 'btnResetAuth', 'fwStatus',
+    'cfgReqDuration', 'tokenState', 'btnResetAuth', 'fwStatus',
     'fwTitle', 'fwText', 'btnFirewall', 'fwHelp', 'saveHint', 'btnSave', 'logSummary', 'autoScroll',
     'btnCopyLogs', 'btnClearLogs', 'logList', 'logEmpty', 'toasts'
   ];
@@ -163,9 +163,9 @@
       if (!s.config.iosIP) return ['待填写 iPhone', 'is-waiting'];
       return ['转发中', 'is-live'];
     }
-    if (status === 'authorizing') return ['等待 VTS 授权', 'is-waiting'];
-    if (status === 'connecting') return ['正在连接 VTS', 'is-waiting'];
-    if (status === 'error') return ['VTS 未连接', 'is-error'];
+    if (status === 'authorizing') return ['等待 VTube Studio 授权', 'is-waiting'];
+    if (status === 'connecting') return ['正在连接 VTube Studio', 'is-waiting'];
+    if (status === 'error') return ['VTube Studio 未连接', 'is-error'];
     return ['正在启动', 'is-waiting'];
   }
 
@@ -304,8 +304,6 @@
     el.cfgSendRate.value = String(cfg.sendRate);
     el.cfgReqInterval.value = String(cfg.requestIntervalMs);
     el.cfgReqDuration.value = String(cfg.requestDuration);
-    el.cfgPluginName.value = cfg.pluginName || '';
-    el.cfgPluginDev.value = cfg.pluginDeveloper || '';
     setSmoothingDisplay();
   }
 
@@ -316,9 +314,7 @@
       smoothing: Number(el.cfgSmoothing.value),
       sendRate: Number(el.cfgSendRate.value),
       requestIntervalMs: Number(el.cfgReqInterval.value),
-      requestDuration: Number(el.cfgReqDuration.value),
-      pluginName: el.cfgPluginName.value.trim(),
-      pluginDeveloper: el.cfgPluginDev.value.trim()
+      requestDuration: Number(el.cfgReqDuration.value)
     };
   }
 
@@ -342,11 +338,11 @@
   function updateTokenUI(s) {
     const hasToken = !!s.config.hasAuthToken;
     if (hasToken) {
-      el.tokenState.textContent = '授权令牌已保存 · 连接 VTS 时自动复用';
+      el.tokenState.textContent = '授权令牌已保存 · 连接 VTube Studio 时自动复用';
     } else if (s.vts.status === 'authorizing') {
       el.tokenState.textContent = '等待 VTube Studio 的 Allow 授权…';
     } else {
-      el.tokenState.textContent = '尚未授权 · 首次连接 VTS 时会弹出 Allow';
+      el.tokenState.textContent = '尚未授权 · 首次连接 VTube Studio 时会弹出 Allow';
     }
     el.btnResetAuth.disabled = busy() || !(hasToken || s.vts.status === 'authorizing');
   }
