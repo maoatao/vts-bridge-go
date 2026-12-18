@@ -44,14 +44,21 @@
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 7h8M17 7h2M5 17h2M11 17h8M13 4v6M9 14v6"/>
           </svg>
-          <span>配置</span>
+          <span>中转配置</span>
         </button>
         <button class="nav-item" id="navLogs" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 7h14M5 12h14M5 17h9"/>
           </svg>
-          <span>日志</span>
+          <span>运行日志</span>
           <span class="nav-count" id="navLogCount">0</span>
+        </button>
+        <button class="nav-item" id="navSettings" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/>
+            <path d="M19 12a7.5 7.5 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7.7 7.7 0 0 0-2-1.2L14.3 3h-4l-.3 2.7a7.7 7.7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.5 7.5 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7.7 7.7 0 0 0 2 1.2l.3 2.7h4l.3-2.7a7.7 7.7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>
+          </svg>
+          <span>应用设置</span>
         </button>
       </nav>
 
@@ -69,7 +76,7 @@
     <main class="main">
       <header class="topbar">
         <div class="page-head">
-          <h1 id="pageTitle">配置</h1>
+          <h1 id="pageTitle">中转配置</h1>
           <p id="pageSubtitle">连接 iPhone 与 PC VTube Studio</p>
         </div>
         <div class="top-actions">
@@ -115,18 +122,22 @@
                   <h2>连接</h2>
                   <p>填写两端的地址；点击保存后立即生效。</p>
                 </div>
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="cfgIosIp">iPhone 地址</label>
-                    <input id="cfgIosIp" type="text" inputmode="decimal" placeholder="192.168.1.23" spellcheck="false" aria-describedby="iosIpHelp">
+                <div class="connection-stack">
+                  <div class="field-group">
+                    <div class="field">
+                      <label for="cfgIosIp">iPhone 地址</label>
+                      <input id="cfgIosIp" type="text" inputmode="decimal" placeholder="192.168.1.23" spellcheck="false" aria-describedby="iosIpHelp">
+                    </div>
+                    <p class="help connection-help" id="iosIpHelp">在运行 VTube Studio iPhone 端的网络中查看。</p>
                   </div>
-                  <div class="field">
-                    <label for="cfgVtsIp">PC 地址</label>
-                    <input id="cfgVtsIp" type="text" inputmode="decimal" placeholder="127.0.0.1" spellcheck="false" aria-describedby="vtsIpHint">
+                  <div class="field-group">
+                    <div class="field">
+                      <label for="cfgVtsIp">PC 地址</label>
+                      <input id="cfgVtsIp" type="text" inputmode="decimal" placeholder="127.0.0.1" spellcheck="false" aria-describedby="vtsIpHint">
+                    </div>
+                    <p class="help connection-help" id="vtsIpHint">在运行 VTube Studio PC 端的网络中查看；本机运行请填 127.0.0.1。</p>
                   </div>
-                  <p class="help span-2 connection-help" id="iosIpHelp">在运行 VTube Studio iPhone 端的网络中查看。</p>
-                  <p class="help span-2 connection-help" id="vtsIpHint">在运行 VTube Studio PC 端的网络中查看；本机运行请填 127.0.0.1。</p>
-                  <p class="help span-2">先在 PC 端 VTube Studio 里打开“允许插件 API 访问”。首次连接时 VTube Studio 会弹出 Allow 窗口。</p>
+                  <p class="help">先在 PC 端 VTube Studio 里打开“允许插件 API 访问”。首次连接时 VTube Studio 会弹出 Allow 窗口。</p>
                 </div>
               </section>
 
@@ -187,42 +198,26 @@
                       <button class="link-btn is-danger" id="btnResetAuth" type="button" disabled>重置授权</button>
                     </div>
                     <p class="help">请求时长 1–10 秒；请求间隔越短，iPhone 越不容易停止回包。</p>
-                    <div class="advanced-danger">
-                      <button class="btn btn-ghost btn-small btn-danger-ghost" id="btnFactoryReset" type="button">恢复出厂设置…</button>
-                      <p class="help">清除全部配置、主题与授权，回到第一次打开时的状态。</p>
-                    </div>
                   </div>
                 </details>
               </section>
-            </div>
-
-            <aside class="aside-col">
-              <section class="card firewall-card" id="firewallCard">
-                <div class="card-head">
-                  <h2>网络放行</h2>
-                  <p>Windows 防火墙 · 仅专用 / 域网络</p>
+              <section class="card firewall-card firewall-row" id="firewallCard">
+                <div class="fw-head">
+                  <div class="card-head">
+                    <h2>网络放行</h2>
+                    <p>Windows 防火墙 · 仅专用 / 域网络</p>
+                  </div>
                 </div>
                 <div class="fw-status" id="fwStatus">
                   <i id="fwDot"></i>
                   <div><strong id="fwTitle">正在检查…</strong><p id="fwText">正在读取 Windows 防火墙规则。</p></div>
                 </div>
-                <button class="btn btn-tinted btn-block" id="btnFirewall" type="button" disabled>允许通过防火墙</button>
-                <p class="help" id="fwHelp">会弹出一次 UAC 管理员授权，由 Windows 添加规则。</p>
-              </section>
-
-              <section class="card appearance-card">
-                <div class="card-head">
-                  <h2>外观</h2>
-                  <p>立即生效并记住你的选择。</p>
+                <div class="fw-action">
+                  <button class="btn btn-tinted" id="btnFirewall" type="button" disabled>允许通过防火墙</button>
+                  <p class="help" id="fwHelp">会弹出一次 UAC 管理员授权，由 Windows 添加规则。</p>
                 </div>
-                <div class="segmented" role="radiogroup" aria-label="主题模式">
-                  <button class="segment is-active" type="button" role="radio" aria-checked="true" data-theme-option="system">跟随系统</button>
-                  <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="light">浅色</button>
-                  <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="dark">深色</button>
-                </div>
-                <p class="help">“跟随系统”会随 Windows 的浅色 / 深色外观自动切换。</p>
               </section>
-            </aside>
+            </div>
           </div>
         </div>
 
@@ -249,6 +244,67 @@
           <div class="log-empty" id="logEmpty">
             <strong>暂无日志</strong>
             <span>开始转发后，连接、授权和错误事件会显示在这里。</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="view view-settings" id="viewSettings" aria-label="应用设置" hidden>
+        <div class="config-scroll settings-scroll">
+          <div class="settings-stack">
+            <section class="card appearance-card">
+              <div class="card-head">
+                <h2>外观</h2>
+                <p>立即生效并记住你的选择。</p>
+              </div>
+              <div class="segmented" role="radiogroup" aria-label="主题模式">
+                <button class="segment is-active" type="button" role="radio" aria-checked="true" data-theme-option="system">跟随系统</button>
+                <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="light">浅色</button>
+                <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="dark">深色</button>
+              </div>
+              <p class="help">“跟随系统”会随 Windows 的浅色 / 深色外观自动切换。</p>
+            </section>
+
+            <section class="card settings-card">
+              <div class="card-head">
+                <h2>版本</h2>
+                <p>当前版本与更新检查。</p>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>当前版本</strong>
+                  <p>VTube Studio Bridge <span class="version-number" id="appVersion">v—</span></p>
+                </div>
+                <button class="btn btn-ghost btn-small" id="btnCheckUpdates" type="button" disabled title="版本检测功能预留">检查更新</button>
+              </div>
+              <p class="help">版本检测入口已预留，暂未接入更新服务。</p>
+            </section>
+
+            <section class="card settings-card">
+              <div class="card-head">
+                <h2>应用信息</h2>
+                <p>当前安装的应用和项目信息。</p>
+              </div>
+              <dl class="info-list">
+                <div><dt>应用名称</dt><dd>VTube Studio Bridge</dd></div>
+                <div><dt>简介</dt><dd>iPhone VTube Studio 与 PC VTube Studio 之间的局域网面捕 UDP 中转工具。</dd></div>
+                <div><dt>项目</dt><dd>gitee.com/maoatao/vts-bridge-go</dd></div>
+                <div><dt>技术栈</dt><dd>Wails v2 · Go · 系统 WebView</dd></div>
+              </dl>
+            </section>
+
+            <section class="card settings-card">
+              <div class="card-head">
+                <h2>重置</h2>
+                <p>清除全部本机配置和授权。</p>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>恢复出厂设置</strong>
+                  <p>回到第一次打开时的状态，清除配置、主题和 VTube Studio 授权。</p>
+                </div>
+                <button class="btn btn-ghost btn-small btn-danger-ghost" id="btnFactoryReset" type="button">恢复出厂设置…</button>
+              </div>
+            </section>
           </div>
         </div>
       </section>

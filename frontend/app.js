@@ -3,9 +3,9 @@
 
   const $ = (id) => document.getElementById(id);
   const ELEMENT_IDS = [
-    'navConfig', 'navLogs', 'navLogCount', 'sideDot', 'sideStatus', 'sideVersion',
+    'navConfig', 'navLogs', 'navSettings', 'navLogCount', 'sideDot', 'sideStatus', 'sideVersion', 'appVersion',
     'pageTitle', 'pageSubtitle', 'runPill', 'runPillText', 'btnToggle', 'btnToggleText',
-    'viewConfig', 'viewLogs', 'statusUDP', 'statusPhone', 'statusVTS', 'udpText', 'phoneText',
+    'viewConfig', 'viewLogs', 'viewSettings', 'statusUDP', 'statusPhone', 'statusVTS', 'udpText', 'phoneText',
     'vtsText', 'rxRate', 'txRate', 'notice', 'noticeTitle', 'noticeText', 'cfgIosIp', 'cfgVtsIp',
     'cfgSmoothing', 'smoothingOut', 'cfgSendRate', 'cfgReqInterval',
     'cfgReqDuration', 'tokenState', 'btnResetAuth', 'fwStatus',
@@ -35,8 +35,9 @@
   };
 
   const VIEW_META = {
-    config: { title: '配置', subtitle: '连接 iPhone 与 PC VTube Studio' },
-    logs: { title: '日志', subtitle: '连接、授权与运行事件' }
+    config: { title: '中转配置', subtitle: '连接 iPhone 与 PC VTube Studio' },
+    logs: { title: '运行日志', subtitle: '连接、授权与运行事件' },
+    settings: { title: '应用设置', subtitle: '外观、版本与应用信息' }
   };
 
   const THEME_VALUES = ['system', 'light', 'dark'];
@@ -512,12 +513,16 @@
     view.activeView = name;
     el.viewConfig.hidden = name !== 'config';
     el.viewLogs.hidden = name !== 'logs';
+    el.viewSettings.hidden = name !== 'settings';
     el.navConfig.classList.toggle('is-active', name === 'config');
     el.navLogs.classList.toggle('is-active', name === 'logs');
+    el.navSettings.classList.toggle('is-active', name === 'settings');
     if (name === 'config') el.navConfig.setAttribute('aria-current', 'page');
     else el.navConfig.removeAttribute('aria-current');
     if (name === 'logs') el.navLogs.setAttribute('aria-current', 'page');
     else el.navLogs.removeAttribute('aria-current');
+    if (name === 'settings') el.navSettings.setAttribute('aria-current', 'page');
+    else el.navSettings.removeAttribute('aria-current');
     el.pageTitle.textContent = VIEW_META[name].title;
     el.pageSubtitle.textContent = VIEW_META[name].subtitle;
     if (name === 'logs' && el.autoScroll.checked) requestAnimationFrame(scrollLogsToBottom);
@@ -533,6 +538,7 @@
     setPill(pillText, pillKind);
     setSideStatus(pillText, pillKind);
     el.sideVersion.textContent = 'v' + (s.version || '—');
+    el.appVersion.textContent = 'v' + (s.version || '—');
     document.title = s.enabled ? `${pillText} · VTube Studio Bridge` : 'VTube Studio Bridge';
 
     renderStatusLine(s);
@@ -760,6 +766,7 @@
 
   el.navConfig.addEventListener('click', () => setActiveView('config'));
   el.navLogs.addEventListener('click', () => setActiveView('logs'));
+  el.navSettings.addEventListener('click', () => setActiveView('settings'));
   el.btnToggle.addEventListener('click', onToggle);
   el.btnResetAuth.addEventListener('click', onResetAuth);
   el.btnCopyLogs.addEventListener('click', onCopyLogs);
