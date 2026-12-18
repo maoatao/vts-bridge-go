@@ -9,7 +9,6 @@ import (
 
 	"gitee.com/maoatao/vts-bridge-go/internal/firewall"
 	"gitee.com/maoatao/vts-bridge-go/internal/relay"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // ConfigInput is the editable subset of relay.Config sent by the config page.
@@ -235,12 +234,5 @@ func (a *App) logFirewallTransition(prev, next firewall.Status) {
 		if next.Message != "" {
 			a.bridge.LogLine("warn", next.Message)
 		}
-	}
-}
-
-// Quit closes the Wails window through the native runtime.
-func (a *App) Quit() {
-	if a.ctx != nil {
-		wailsruntime.Quit(a.ctx)
 	}
 }

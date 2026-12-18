@@ -3,7 +3,7 @@
 
   const $ = (id) => document.getElementById(id);
   const ELEMENT_IDS = [
-    'navConfig', 'navLogs', 'navLogCount', 'sideDot', 'sideStatus', 'sideVersion', 'btnQuit',
+    'navConfig', 'navLogs', 'navLogCount', 'sideDot', 'sideStatus', 'sideVersion',
     'pageTitle', 'pageSubtitle', 'runPill', 'runPillText', 'btnToggle', 'btnToggleText',
     'viewConfig', 'viewLogs', 'statusUDP', 'statusPhone', 'statusVTS', 'udpText', 'phoneText',
     'vtsText', 'rxRate', 'txRate', 'notice', 'noticeTitle', 'noticeText', 'cfgIosIp', 'cfgIosPort',
@@ -22,7 +22,6 @@
     saving: false,
     actionPending: false,
     firewallPending: false,
-    quitting: false,
     activeView: 'config',
     epoch: 0,
     formMsg: null,
@@ -515,7 +514,7 @@
   }
 
   async function poll() {
-    if (view.polling || view.quitting) return;
+    if (view.polling) return;
     view.polling = true;
     const epoch = view.epoch;
     try {
@@ -558,7 +557,7 @@
       return null;
     } finally {
       view.actionPending = false;
-      if (view.state && !view.quitting) updateControls(view.state);
+      if (view.state) updateControls(view.state);
     }
   }
 
@@ -658,20 +657,6 @@
     }
   }
 
-  async function onQuit() {
-    view.quitting = true;
-    try {
-      if (window.runtime && typeof window.runtime.Quit === 'function') {
-        window.runtime.Quit();
-      } else {
-        await bridge('Quit');
-      }
-    } catch (err) {
-      view.quitting = false;
-      toast(errorText(err), 'error');
-    }
-  }
-
   /* ── Wiring ────────────────────────────────────────────────────────── */
 
   const initialMode = document.documentElement.dataset.themeMode;
@@ -693,7 +678,6 @@
   el.btnCopyLogs.addEventListener('click', onCopyLogs);
   el.btnClearLogs.addEventListener('click', onClearLogs);
   el.btnFirewall.addEventListener('click', onAllowFirewall);
-  el.btnQuit.addEventListener('click', onQuit);
   el.autoScroll.addEventListener('change', () => {
     if (el.autoScroll.checked) scrollLogsToBottom();
   });
