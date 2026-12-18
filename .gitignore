@@ -11,5 +11,19 @@
 # Output of the go coverage tool, specifically when used with LiteIDE
 *.out
 
+# Local build caches used when the system Go cache is not writable
+.cache/
+/VTubeStudioBridge
+wailsjs/
+build/bin/
+
+# Local runtime config contains the VTube Studio auth token; never commit it
+config.json
+.DS_Store
+.idea/
+
+# Packaging output: attach release binaries to a Release instead of Git history
+dist/
+
 # Dependency directories (remove the comment below to include it)
 # vendor/

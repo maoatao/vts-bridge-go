@@ -1,0 +1,14 @@
+{
+  "iosIP": "127.0.0.1",
+  "iosPort": 21412,
+  "listenPort": 21413,
+  "vtsURL": "ws://127.0.0.1:18001",
+  "smoothing": 0.35,
+  "sendRate": 60,
+  "requestIntervalMs": 1000,
+  "requestDuration": 3,
+  "pluginName": "VTube Studio Bridge",
+  "pluginDeveloper": "vts-bridge-go@maoatao",
+  "theme": "system",
+  "enabled": true
+}
