@@ -18,7 +18,10 @@ const (
 	maxLogEntries   = 60
 )
 
-var ErrNoUDP = errors.New("UDP 监听未运行，请先修正监听端口")
+var (
+	ErrNoUDP   = errors.New("UDP 监听未运行，请先修正监听端口")
+	ErrNoIOSIP = errors.New("请先填写并保存 iPhone 地址，再开始转发")
+)
 
 // UDPStatus describes the local UDP listener that receives iPhone packets.
 type UDPStatus struct {
@@ -147,6 +150,9 @@ type Bridge struct {
 // callback to save Config back to disk.
 func NewBridge(cfg Config, onConfigChange func()) *Bridge {
 	cfg.Normalize()
+	if strings.TrimSpace(cfg.IOSIP) == "" {
+		cfg.Enabled = false
+	}
 	b := &Bridge{
 		cfg:            cfg,
 		enabled:        cfg.Enabled,
@@ -161,7 +167,7 @@ func NewBridge(cfg Config, onConfigChange func()) *Bridge {
 		now:            time.Now,
 		processor:      NewProcessor(cfg.Smoothing),
 	}
-	b.addLog("info", "GoRelay 已启动，服务就绪")
+	b.addLog("info", "VTube Studio Bridge 已启动，服务就绪")
 	return b
 }
 
@@ -202,14 +208,19 @@ func (b *Bridge) Close() {
 	b.mu.Unlock()
 }
 
-// SetEnabled starts or pauses the bridge and persists the choice.
-func (b *Bridge) SetEnabled(on bool) {
+// SetEnabled starts or pauses the bridge and persists the choice. A fresh
+// config has no iPhone address and cannot be started until one is saved.
+func (b *Bridge) SetEnabled(on bool) error {
 	b.ctrl.Lock()
 	if on == b.Enabled() {
 		b.ctrl.Unlock()
-		return
+		return nil
 	}
 	if on {
+		if strings.TrimSpace(b.Config().IOSIP) == "" {
+			b.ctrl.Unlock()
+			return ErrNoIOSIP
+		}
 		b.mu.Lock()
 		b.cfg.Enabled = true
 		b.enabled = true
@@ -225,6 +236,7 @@ func (b *Bridge) SetEnabled(on bool) {
 	}
 	b.ctrl.Unlock()
 	b.notifyConfigChange()
+	return nil
 }
 
 // UpdateConfig validates cfg and applies it. If the bridge is running, all
@@ -241,6 +253,20 @@ func (b *Bridge) UpdateConfig(cfg Config) error {
 	b.cfg = cfg
 	running := b.enabled
 	b.mu.Unlock()
+
+	if running && strings.TrimSpace(cfg.IOSIP) == "" {
+		// Clearing the only target makes forwarding meaningless. Stop the
+		// loops and persist the paused state instead of running without data.
+		b.mu.Lock()
+		b.cfg.Enabled = false
+		b.enabled = false
+		b.mu.Unlock()
+		b.stopLoopsLocked()
+		b.addLog("info", "已清空 iPhone 地址，转发已暂停")
+		b.ctrl.Unlock()
+		b.notifyConfigChange()
+		return nil
+	}
 
 	if running {
 		b.startLocked()

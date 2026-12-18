@@ -12,8 +12,8 @@ func TestDefaultConfigValidates(t *testing.T) {
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("DefaultConfig invalid: %v", err)
 	}
-	if !cfg.Enabled {
-		t.Error("default Enabled = false, want true")
+	if cfg.Enabled {
+		t.Error("default Enabled = true, want false (a fresh config has no iPhone address)")
 	}
 	if cfg.Theme != ThemeSystem {
 		t.Errorf("default Theme = %q, want %q", cfg.Theme, ThemeSystem)

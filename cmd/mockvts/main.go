@@ -1,6 +1,6 @@
 // Command mockvts is a tiny local stand-in for PC VTube Studio's WebSocket
 // plugin API. It exists only for development and smoke tests; it is not part of
-// vts-relay.exe and does not emulate a Live2D model.
+// VTubeStudioBridge.exe and does not emulate a Live2D model.
 package main
 
 import (
@@ -87,7 +87,7 @@ func main() {
 		log.Fatalf("无法监听 %s: %v", *addr, err)
 	}
 	log.Printf("Mock VTube Studio WebSocket: ws://%s", ln.Addr())
-	log.Printf("模拟令牌: %s（vts-relay 首次连接后会自动保存）", *token)
+	log.Printf("模拟令牌: %s（VTube Studio Bridge 首次连接后会自动保存）", *token)
 
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)

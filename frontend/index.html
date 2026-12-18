@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>VTS Relay</title>
+  <title>VTube Studio Bridge</title>
   <script>
     (function () {
       try {
-        var mode = localStorage.getItem('vts-relay-theme');
+        var mode = localStorage.getItem('vtubestudio-bridge-theme');
         if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.dataset.theme = (mode === 'dark' || (mode === 'system' && dark)) ? 'dark' : 'light';
@@ -34,7 +34,7 @@
           </svg>
         </span>
         <span class="brand-text">
-          <strong>VTS Relay</strong>
+          <strong>VTube Studio Bridge</strong>
           <small>iPhone 面捕中转</small>
         </span>
       </div>
@@ -60,7 +60,8 @@
           <i id="sideDot"></i><span id="sideStatus">正在载入</span>
         </div>
         <div class="side-meta">
-          <span id="sideVersion">VTS Relay</span>
+          <span id="sideVersion">VTube Studio Bridge</span>
+          <span class="font-credit" title="界面字体：HarmonyOS Sans">HarmonyOS Sans</span>
         </div>
       </div>
     </aside>

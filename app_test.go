@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,7 +15,7 @@ import (
 
 func TestPrepareConfigMigratesLegacyAndBacksUpInvalid(t *testing.T) {
 	dir := t.TempDir()
-	target := filepath.Join(dir, "user", "VTSRelay", "config.json")
+	target := filepath.Join(dir, "user", "VTubeStudioBridge", "config.json")
 	legacy := filepath.Join(dir, "legacy", "config.json")
 
 	legacyCfg := relay.DefaultConfig()
@@ -68,10 +69,48 @@ func TestPrepareConfigMigratesLegacyAndBacksUpInvalid(t *testing.T) {
 	}
 }
 
+func freeUDPPort(t *testing.T) int {
+	t.Helper()
+	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: 0})
+	if err != nil {
+		t.Fatalf("reserve UDP port: %v", err)
+	}
+	port := conn.LocalAddr().(*net.UDPAddr).Port
+	_ = conn.Close()
+	return port
+}
+
+func TestPrepareConfigDisablesOldAutoRunWithoutIP(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "VTubeStudioBridge", "config.json")
+	raw := `{"iosIP":"","enabled":true,"theme":"dark"}`
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(raw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, warning := prepareConfig(path, nil)
+	if warning != "" {
+		t.Fatalf("prepareConfig warning: %s", warning)
+	}
+	if cfg.Enabled {
+		t.Error("config without an iPhone address stayed enabled")
+	}
+	onDisk, err := relay.LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if onDisk.Enabled {
+		t.Error("prepareConfig did not persist the paused state for an unconfigured config")
+	}
+	if onDisk.Theme != relay.ThemeDark {
+		t.Errorf("normalization lost the saved theme: %+v", onDisk)
+	}
+}
+
 func TestAppStateConfigAndLogActions(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "VTSRelay", "config.json")
+	path := filepath.Join(t.TempDir(), "VTubeStudioBridge", "config.json")
 	cfg := relay.DefaultConfig()
-	cfg.Enabled = false
 	cfg.AuthToken = "test-only-token"
 	if err := relay.SaveConfig(path, cfg); err != nil {
 		t.Fatal(err)
@@ -94,12 +133,19 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 	if strings.Contains(string(raw), "test-only-token") || strings.Contains(string(raw), "authToken") {
 		t.Error("UIState leaked the VTS auth token")
 	}
+	if _, err := app.SetEnabled(true); err == nil {
+		t.Error("SetEnabled(true) without an iPhone address should fail")
+	}
+	if app.GetState().Enabled {
+		t.Error("SetEnabled(true) without an iPhone address enabled the bridge")
+	}
 
+	listenPort := freeUDPPort(t)
 	next, err := app.SaveConfig(ConfigInput{
 		IOSIP:             "192.168.1.77",
 		IOSPort:           21412,
-		ListenPort:        21413,
-		VTSURL:            "ws://127.0.0.1:18001",
+		ListenPort:        listenPort,
+		VTSURL:            "ws://127.0.0.1:1",
 		Smoothing:         0.5,
 		SendRate:          45,
 		RequestIntervalMS: 750,
@@ -110,31 +156,57 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SaveConfig: %v", err)
 	}
-	if next.Config.IOSIP != "192.168.1.77" || next.Config.ListenPort != 21413 || next.Config.Smoothing != 0.5 ||
+	if next.Config.IOSIP != "192.168.1.77" || next.Config.ListenPort != listenPort || next.Config.Smoothing != 0.5 ||
 		next.Config.SendRate != 45 || next.Config.PluginDeveloper != "Test Dev" {
 		t.Errorf("SaveConfig did not return the applied config: %+v", next.Config)
 	}
-	if !next.Config.HasAuthToken || next.Enabled {
-		t.Errorf("SaveConfig must preserve token and paused state: %+v", next)
+	if !next.Config.HasAuthToken || !next.Enabled {
+		t.Errorf("first valid setup should preserve token and auto-start forwarding: %+v", next)
 	}
 	onDisk, err := relay.LoadConfig(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if onDisk.IOSIP != "192.168.1.77" || onDisk.AuthToken != "test-only-token" || onDisk.Enabled {
+	if onDisk.IOSIP != "192.168.1.77" || onDisk.AuthToken != "test-only-token" || !onDisk.Enabled {
 		t.Errorf("config on disk mismatch: %+v", onDisk)
 	}
 	if len(next.Logs) == 0 || next.Logs[len(next.Logs)-1].Text != "设置已保存并应用" {
 		t.Errorf("save was not logged: %+v", next.Logs)
 	}
+	firstRunLogged := false
+	for _, entry := range next.Logs {
+		if strings.Contains(entry.Text, "首次配置完成") {
+			firstRunLogged = true
+			break
+		}
+	}
+	if !firstRunLogged {
+		t.Errorf("first configured save was not logged: %+v", next.Logs)
+	}
 
 	// Invalid input is rejected and does not change the running config.
 	before := app.GetState().Config
-	if _, err := app.SaveConfig(ConfigInput{IOSIP: "not-an-ip", IOSPort: 21412, ListenPort: 21413, VTSURL: "ws://127.0.0.1:8001", Smoothing: 0.35, SendRate: 60, RequestIntervalMS: 1000, RequestDuration: 3, PluginName: "GoRelay", PluginDeveloper: "GoRelay Local"}); err == nil {
+	if _, err := app.SaveConfig(ConfigInput{IOSIP: "not-an-ip", IOSPort: 21412, ListenPort: listenPort, VTSURL: "ws://127.0.0.1:1", Smoothing: 0.35, SendRate: 60, RequestIntervalMS: 1000, RequestDuration: 3, PluginName: "VTube Studio Bridge", PluginDeveloper: "maoatao"}); err == nil {
 		t.Fatal("SaveConfig accepted an invalid iPhone IP")
 	}
 	if after := app.GetState().Config; after != before {
 		t.Errorf("invalid save changed config: before=%+v after=%+v", before, after)
+	}
+
+	// Pausing is persisted, and later edits must not silently auto-start again.
+	pausedState, err := app.SetEnabled(false)
+	if err != nil {
+		t.Fatalf("SetEnabled(false): %v", err)
+	}
+	if pausedState.Enabled || pausedState.Config.Enabled {
+		t.Errorf("pause was not reflected in state: %+v", pausedState)
+	}
+	stillPaused, err := app.SaveConfig(ConfigInput{IOSIP: "192.168.1.77", IOSPort: 21412, ListenPort: listenPort, VTSURL: "ws://127.0.0.1:1", Smoothing: 0.55, SendRate: 45, RequestIntervalMS: 750, RequestDuration: 4, PluginName: "Relay Test", PluginDeveloper: "Test Dev"})
+	if err != nil {
+		t.Fatalf("SaveConfig while paused: %v", err)
+	}
+	if stillPaused.Enabled || stillPaused.Config.Smoothing != 0.55 {
+		t.Errorf("save while paused should stay paused and apply the setting: %+v", stillPaused)
 	}
 
 	logsBeforeTheme := len(app.GetState().Logs)
@@ -142,7 +214,7 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SetTheme: %v", err)
 	}
-	if themed.Config.Theme != relay.ThemeDark || themed.Enabled || themed.Config.ListenPort != 21413 {
+	if themed.Config.Theme != relay.ThemeDark || themed.Enabled || themed.Config.ListenPort != listenPort {
 		t.Errorf("SetTheme did not preserve relay state: %+v", themed)
 	}
 	if len(themed.Logs) != logsBeforeTheme {
@@ -171,7 +243,7 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 	if onDisk.AuthToken != "" {
 		t.Error("ResetAuth did not persist the cleared token")
 	}
-	if onDisk.Theme != relay.ThemeDark || onDisk.IOSIP != "192.168.1.77" {
+	if onDisk.Theme != relay.ThemeDark || onDisk.IOSIP != "192.168.1.77" || onDisk.Enabled {
 		t.Errorf("final config lost theme or address: %+v", onDisk)
 	}
 }

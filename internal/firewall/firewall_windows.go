@@ -17,6 +17,7 @@ import (
 
 const (
 	helperFlag      = "--firewall-helper"
+	legacyRuleName  = "VTS Relay UDP-In"
 	helperTimeoutMS = 120000
 	createNoWindow  = 0x08000000
 	seeMaskNoClose  = 0x00000040
@@ -70,7 +71,7 @@ func check() Status {
 			Supported: true,
 			CanApply:  true,
 			RuleName:  RuleName,
-			Message:   "已放行 vts-relay.exe 的 UDP 入站（仅专用/域网络）",
+			Message:   "已放行 VTubeStudioBridge.exe 的 UDP 入站（仅专用/域网络）",
 		}
 	case "0":
 		return Status{
@@ -100,7 +101,7 @@ func allow() error {
 		exe = resolved
 	}
 
-	resultFile, err := os.CreateTemp("", "vts-relay-firewall-*.txt")
+	resultFile, err := os.CreateTemp("", "vtubestudio-bridge-firewall-*.txt")
 	if err != nil {
 		return fmt.Errorf("无法创建临时结果文件: %w", err)
 	}
@@ -196,9 +197,11 @@ func handleHelper(args []string) (bool, int) {
 		return true, 1
 	}
 
-	deleteCmd := exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+RuleName)
-	hideConsole(deleteCmd)
-	_ = deleteCmd.Run() // no existing rule is fine
+	for _, name := range []string{RuleName, legacyRuleName} {
+		deleteCmd := exec.Command("netsh", "advfirewall", "firewall", "delete", "rule", "name="+name)
+		hideConsole(deleteCmd)
+		_ = deleteCmd.Run() // no existing rule is fine
+	}
 
 	addCmd := exec.Command(
 		"netsh", "advfirewall", "firewall", "add", "rule",

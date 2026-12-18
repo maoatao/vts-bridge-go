@@ -20,8 +20,8 @@ const (
 	DefaultSendRate          = 60
 	DefaultRequestIntervalMS = 1000
 	DefaultRequestDuration   = 3.0
-	DefaultPluginName        = "GoRelay"
-	DefaultPluginDeveloper   = "GoRelay Local"
+	DefaultPluginName        = "VTube Studio Bridge"
+	DefaultPluginDeveloper   = "maoatao"
 	ThemeSystem              = "system"
 	ThemeLight               = "light"
 	ThemeDark                = "dark"
@@ -83,7 +83,9 @@ func DefaultConfig() Config {
 		PluginName:        DefaultPluginName,
 		PluginDeveloper:   DefaultPluginDeveloper,
 		Theme:             DefaultTheme,
-		Enabled:           true,
+		// A fresh config has no iPhone address yet, so it must not auto-start.
+		// The desktop shell turns Enabled on after the first successful setup.
+		Enabled: false,
 	}
 }
 
@@ -216,7 +218,7 @@ func SaveConfig(path string, cfg Config) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".vts-relay-*.tmp")
+	tmp, err := os.CreateTemp(dir, ".vtubestudio-bridge-*.tmp")
 	if err != nil {
 		return err
 	}

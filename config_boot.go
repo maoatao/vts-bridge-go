@@ -11,7 +11,10 @@ import (
 	"gitee.com/maoatao/vts-bridge-go/internal/relay"
 )
 
-const configDirName = "VTSRelay"
+const (
+	configDirName   = "VTubeStudioBridge"
+	legacyConfigDir = "VTSRelay"
+)
 
 // resolveConfigPath chooses the per-user config directory. The original web
 // version kept config.json next to the working directory; when no explicit
@@ -25,6 +28,7 @@ func resolveConfigPath(override string) (path string, legacyCandidates []string,
 	}
 	if dir, err := os.UserConfigDir(); err == nil && dir != "" {
 		path = filepath.Join(dir, configDirName, "config.json")
+		legacyCandidates = append(legacyCandidates, filepath.Join(dir, legacyConfigDir, "config.json"))
 	} else {
 		cwd, _ := os.Getwd()
 		path = filepath.Join(cwd, "config.json")
@@ -75,6 +79,7 @@ func prepareConfig(path string, legacyCandidates []string) (cfg relay.Config, wa
 			if loadErr != nil {
 				continue
 			}
+			normalizeRunState(&legacyCfg)
 			if saveErr := relay.SaveConfig(path, legacyCfg); saveErr != nil {
 				return legacyCfg, fmt.Sprintf("已读取旧配置 %s，但写入新位置 %s 失败：%v", candidate, path, saveErr)
 			}
@@ -84,6 +89,7 @@ func prepareConfig(path string, legacyCandidates []string) (cfg relay.Config, wa
 
 	loaded, err := relay.LoadConfig(path)
 	if err == nil {
+		normalizeRunState(&loaded)
 		if saveErr := relay.SaveConfig(path, loaded); saveErr != nil {
 			warning = joinWarnings(warning, fmt.Sprintf("无法保存配置 %s：%v", path, saveErr))
 		}
@@ -102,6 +108,14 @@ func prepareConfig(path string, legacyCandidates []string) (cfg relay.Config, wa
 		warning = joinWarnings(warning, fmt.Sprintf("无法保存默认配置 %s：%v", path, saveErr))
 	}
 	return fallback, warning
+}
+
+// normalizeRunState keeps a config without an iPhone address paused. This also
+// upgrades old v1.x configs that defaulted to Enabled=true before any setup.
+func normalizeRunState(cfg *relay.Config) {
+	if strings.TrimSpace(cfg.IOSIP) == "" {
+		cfg.Enabled = false
+	}
 }
 
 func samePath(a, b string) bool {

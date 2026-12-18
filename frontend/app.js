@@ -99,8 +99,8 @@
 
   function rememberTheme(mode) {
     try {
-      if (window.localStorage.getItem('vts-relay-theme') !== mode) {
-        window.localStorage.setItem('vts-relay-theme', mode);
+      if (window.localStorage.getItem('vtubestudio-bridge-theme') !== mode) {
+        window.localStorage.setItem('vtubestudio-bridge-theme', mode);
       }
     } catch (_) {
       // localStorage can be unavailable in hardened webviews; the backend
@@ -153,7 +153,10 @@
 
   function pillFor(s) {
     if (view.offline) return ['后台未响应', 'is-error'];
-    if (!s.enabled) return ['已暂停', 'is-paused'];
+    if (!s.enabled) {
+      if (!s.config.iosIP) return ['等待配置', 'is-waiting'];
+      return ['已暂停', 'is-paused'];
+    }
     if (s.udp && s.udp.error) return ['UDP 端口异常', 'is-error'];
     const status = s.vts && s.vts.status;
     if (status === 'connected') {
@@ -245,7 +248,11 @@
 
   function renderNotice(s) {
     if (!s.enabled) {
-      hideNotice();
+      if (!s.config.iosIP) {
+        showNotice('warn', '先完成首次配置', '填写 iPhone 地址并保存后会自动开始转发；之后每次打开都会沿用上次的运行状态。');
+      } else {
+        hideNotice();
+      }
       return;
     }
     const vts = s.vts || {};
@@ -255,7 +262,7 @@
       return;
     }
     if (vts.status === 'authorizing') {
-      showNotice('warn', '等待 VTube Studio 授权', (vts.message || '请在 VTube Studio 弹窗中允许 GoRelay 连接') + '。');
+      showNotice('warn', '等待 VTube Studio 授权', (vts.message || '请在 VTube Studio 弹窗中允许该插件连接') + '。');
       return;
     }
     if (vts.status === 'error') {
@@ -267,7 +274,7 @@
       return;
     }
     if (vts.status === 'connected' && !s.config.iosIP) {
-      showNotice('warn', '还差一步：填写 iPhone 地址', '填好 iPhone 地址并保存后，GoRelay 就会向手机请求面捕数据。');
+      showNotice('warn', '还差一步：填写 iPhone 地址', '填好 iPhone 地址并保存后，VTube Studio Bridge 就会向手机请求面捕数据。');
       return;
     }
     if (vts.status === 'connected' && s.config.iosIP && !s.input.receiving) {
@@ -384,9 +391,10 @@
   function updateControls(s) {
     if (!s) return;
     const blocked = busy();
-    el.btnToggle.disabled = blocked;
+    el.btnToggle.disabled = blocked || (!s.enabled && !s.config.iosIP);
     el.btnToggleText.textContent = s.enabled ? '暂停转发' : '开始转发';
     el.btnToggle.classList.toggle('is-start', !s.enabled);
+    el.btnToggle.title = !s.enabled && !s.config.iosIP ? '先填写并保存 iPhone 地址' : '';
 
     for (const button of themeButtons) button.disabled = blocked;
 
@@ -488,7 +496,7 @@
     setPill(pillText, pillKind);
     setSideStatus(pillText, pillKind);
     el.sideVersion.textContent = 'v' + (s.version || '—');
-    document.title = s.enabled ? `${pillText} · VTS Relay` : 'VTS Relay';
+    document.title = s.enabled ? `${pillText} · VTube Studio Bridge` : 'VTube Studio Bridge';
 
     renderStatusLine(s);
     renderNotice(s);
@@ -588,6 +596,7 @@
     }
     view.saving = true;
     view.formMsg = null;
+    const wasEnabled = !!view.state.enabled;
     updateControls(view.state);
     try {
       const s = await bridge('SaveConfig', readForm());
@@ -599,7 +608,7 @@
         view.state = s;
         applyState(s);
       }
-      toast('设置已保存并生效', 'ok');
+      toast(!wasEnabled && s && s.enabled ? '设置已保存，转发已开始' : '设置已保存并生效', 'ok');
     } catch (err) {
       view.saving = false;
       view.formMsg = { kind: 'error', text: errorText(err) };

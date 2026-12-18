@@ -14,6 +14,7 @@
 # Local build caches used when the system Go cache is not writable
 .cache/
 /vts-relay
+/VTubeStudioBridge
 wailsjs/
 build/bin/
 

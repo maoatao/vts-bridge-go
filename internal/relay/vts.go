@@ -164,7 +164,7 @@ func (b *Bridge) authorize(ctx context.Context, conn *websocket.Conn, cfg Config
 		b.addLog("warn", "已保存的 VTS 授权令牌已失效，正在重新请求授权")
 	}
 
-	b.setVTS("authorizing", "请在 VTube Studio 弹出的窗口中允许 GoRelay 连接", "")
+	b.setVTS("authorizing", fmt.Sprintf("请在 VTube Studio 弹出的窗口中允许 %s 连接", cfg.PluginName), "")
 	token, err := b.requestToken(ctx, conn, cfg, runID)
 	if err != nil {
 		return "", err

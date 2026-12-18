@@ -1,5 +1,5 @@
 // Package firewall optionally adds a Windows Defender Firewall rule for
-// vts-relay.exe. The rule is program-scoped and inbound-UDP only, so changing
+// VTubeStudioBridge.exe. The rule is program-scoped and inbound-UDP only, so changing
 // the local listening port does not require the user to touch Windows Firewall
 // settings. Other operating systems need no rule and return an unavailable
 // status.
@@ -11,7 +11,7 @@ import (
 )
 
 // RuleName is the display name of the inbound rule created by this package.
-const RuleName = "VTS Relay UDP-In"
+const RuleName = "VTube Studio Bridge UDP-In"
 
 var (
 	// ErrUnsupported is returned on systems other than Windows.

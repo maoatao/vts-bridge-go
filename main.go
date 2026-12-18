@@ -38,7 +38,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "显示版本号后退出")
 	flag.Parse()
 	if *showVersion {
-		fmt.Printf("vts-relay %s\n", version)
+		fmt.Printf("VTube Studio Bridge %s\n", version)
 		return
 	}
 
@@ -66,7 +66,7 @@ func main() {
 	}
 
 	err = wails.Run(&options.App{
-		Title:            "VTS Relay",
+		Title:            "VTube Studio Bridge",
 		Width:            1120,
 		Height:           780,
 		MinWidth:         960,

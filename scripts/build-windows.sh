@@ -10,7 +10,7 @@ mkdir -p dist
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
   go build -trimpath -tags "desktop,production" \
   -ldflags="-H windowsgui -s -w -X main.version=${version}" \
-  -o dist/vts-relay.exe .
+  -o dist/VTubeStudioBridge.exe .
 
-echo "Built dist/vts-relay.exe (version ${version})"
-ls -lh dist/vts-relay.exe
+echo "Built dist/VTubeStudioBridge.exe (version ${version})"
+ls -lh dist/VTubeStudioBridge.exe

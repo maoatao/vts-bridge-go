@@ -226,7 +226,7 @@ func TestBridgeEndToEndWithFakePhoneAndFakeVTS(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("timed out waiting for the iOSTrackingDataRequest")
 	}
-	if firstPhone.req.SentBy != "GoRelay" || firstPhone.req.Time != 2 || len(firstPhone.req.Ports) != 1 || firstPhone.req.Ports[0] != relayPort {
+	if firstPhone.req.SentBy != "VTube Studio Bridge" || firstPhone.req.Time != 2 || len(firstPhone.req.Ports) != 1 || firstPhone.req.Ports[0] != relayPort {
 		t.Fatalf("unexpected iPhone request: %+v", firstPhone.req)
 	}
 

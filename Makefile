@@ -15,13 +15,13 @@ run:
 
 build:
 	$(GO) build -trimpath -tags production \
-		-ldflags="-s -w -X main.version=$(VERSION)" -o vts-relay .
+		-ldflags="-s -w -X main.version=$(VERSION)" -o VTubeStudioBridge .
 
 windows:
 	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath \
 		-tags "desktop,production" \
 		-ldflags="-H windowsgui -s -w -X main.version=$(VERSION)" \
-		-o dist/vts-relay.exe .
+		-o dist/VTubeStudioBridge.exe .
 
 clean:
-	rm -rf dist vts-relay
+	rm -rf dist VTubeStudioBridge

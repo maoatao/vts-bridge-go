@@ -48,7 +48,7 @@ func TestParseTrackingPacketCamelCaseAndDefaultHotkey(t *testing.T) {
 
 func TestParseTrackingPacketRejectsNonTracking(t *testing.T) {
 	cases := []string{
-		`{"messageType":"iOSTrackingDataRequest","time":3,"sentBy":"GoRelay","ports":[21412]}`,
+		`{"messageType":"iOSTrackingDataRequest","time":3,"sentBy":"VTube Studio Bridge","ports":[21412]}`,
 		`{"FaceFound":true}`,
 		`[]`,
 		`not json`,
@@ -110,7 +110,7 @@ func TestIOSRequestUsesOfficialFields(t *testing.T) {
 			t.Errorf("request contains unsupported legacy field %q: %s", legacy, body)
 		}
 	}
-	if req.MessageType != "iOSTrackingDataRequest" || req.SentBy != "GoRelay" || req.Time != 2.5 || len(req.Ports) != 1 || req.Ports[0] != 11125 {
+	if req.MessageType != "iOSTrackingDataRequest" || req.SentBy != "VTube Studio Bridge" || req.Time != 2.5 || len(req.Ports) != 1 || req.Ports[0] != 11125 {
 		t.Errorf("unexpected request values: %+v", req)
 	}
 }
