@@ -1,0 +1,13 @@
+{
+  "iosIP": "",
+  "iosPort": 21412,
+  "listenPort": 21412,
+  "vtsURL": "ws://127.0.0.1:8001",
+  "smoothing": 0.35,
+  "sendRate": 60,
+  "requestIntervalMs": 1000,
+  "requestDuration": 3,
+  "pluginName": "GoRelay",
+  "pluginDeveloper": "GoRelay Local",
+  "enabled": true
+}

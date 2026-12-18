@@ -1,0 +1,24 @@
+SHELL := /bin/bash
+VERSION ?= 1.0.0
+GO ?= go
+
+.PHONY: test race run build windows clean
+
+test:
+	$(GO) test ./...
+
+race:
+	$(GO) test -race ./...
+
+run:
+	$(GO) run . -no-browser
+
+build:
+	$(GO) build -trimpath -ldflags="-s -w -X main.version=$(VERSION)" -o vts-relay .
+
+windows:
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath \
+		-ldflags="-s -w -X main.version=$(VERSION)" -o dist/vts-relay.exe .
+
+clean:
+	rm -rf dist vts-relay
