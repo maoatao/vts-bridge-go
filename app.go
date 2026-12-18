@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"runtime"
 	"strings"
 	"sync"
@@ -16,9 +17,7 @@ import (
 // Token and Enabled are deliberately not writable from the form.
 type ConfigInput struct {
 	IOSIP             string  `json:"iosIP"`
-	IOSPort           int     `json:"iosPort"`
-	ListenPort        int     `json:"listenPort"`
-	VTSURL            string  `json:"vtsURL"`
+	VTSIP             string  `json:"vtsIP"`
 	Smoothing         float64 `json:"smoothing"`
 	SendRate          int     `json:"sendRate"`
 	RequestIntervalMS int     `json:"requestIntervalMs"`
@@ -131,9 +130,14 @@ func (a *App) SaveConfig(input ConfigInput) (UIState, error) {
 	cfg := a.bridge.Config()
 	wasConfigured := strings.TrimSpace(cfg.IOSIP) != ""
 	cfg.IOSIP = input.IOSIP
-	cfg.IOSPort = input.IOSPort
-	cfg.ListenPort = input.ListenPort
-	cfg.VTSURL = input.VTSURL
+	vtsIP := strings.TrimSpace(input.VTSIP)
+	if net.ParseIP(vtsIP) == nil {
+		return UIState{}, fmt.Errorf("PC VTS 地址必须是有效的 IP 地址（例如 127.0.0.1）")
+	}
+	// The UI intentionally hides both non-IP fields: the VTS plugin API is
+	// local plain WebSocket on fixed port 8001. Advanced users can still edit
+	// vtsURL directly in config.json if their setup really needs it.
+	cfg.VTSURL = "ws://" + net.JoinHostPort(vtsIP, "8001")
 	cfg.Smoothing = input.Smoothing
 	cfg.SendRate = input.SendRate
 	cfg.RequestIntervalMS = input.RequestIntervalMS

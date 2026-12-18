@@ -12,10 +12,11 @@ import (
 )
 
 const (
-	receivingWindow = 1500 * time.Millisecond
-	historyEvery    = 200 * time.Millisecond
-	historyLength   = 150 // 30 seconds at historyEvery
-	maxLogEntries   = 60
+	receivingWindow   = 1500 * time.Millisecond
+	historyEvery      = 200 * time.Millisecond
+	historyLength     = 150 // 30 seconds at historyEvery
+	maxLogEntries     = 60
+	autoPortScanLimit = 100
 )
 
 var (
@@ -362,22 +363,30 @@ func (b *Bridge) startLocked() {
 	b.txCount.Store(0)
 	b.invalidCount.Store(0)
 
-	conn, err := listenUDP(cfg.IOSIP, cfg.ListenPort)
+	conn, boundPort, err := listenUDP(cfg.IOSIP, cfg.ListenPort)
 	if err != nil {
 		detail := listenErrorMessage(cfg.ListenPort, err)
 		b.mu.Lock()
 		b.udp.Error = detail
-		b.vts = VTSStatus{Status: "error", Message: "UDP 监听失败，修正端口后重新保存"}
+		b.vts = VTSStatus{Status: "error", Message: "UDP 监听失败，请关闭占用端口的程序后重试"}
 		b.runID++
 		b.mu.Unlock()
 		b.addLog("error", "UDP 监听失败："+detail)
 		return
 	}
+	portChanged := boundPort != cfg.ListenPort
+	if portChanged {
+		b.addLog("info", fmt.Sprintf("本机监听端口 %d 已被占用，自动改用 %d", cfg.ListenPort, boundPort))
+		cfg.ListenPort = boundPort
+		b.mu.Lock()
+		b.cfg.ListenPort = boundPort
+		b.mu.Unlock()
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	b.mu.Lock()
 	b.udpConn = conn
-	b.udp = UDPStatus{Listening: true, Port: cfg.ListenPort}
+	b.udp = UDPStatus{Listening: true, Port: boundPort}
 	b.runCtx = ctx
 	b.runCancel = cancel
 	b.mu.Unlock()
@@ -392,6 +401,10 @@ func (b *Bridge) startLocked() {
 		b.addLog("info", fmt.Sprintf("UDP 已监听 :%d；尚未设置 iPhone 地址，暂不请求数据", cfg.ListenPort))
 	} else {
 		b.addLog("info", fmt.Sprintf("转发已开启：UDP :%d → PC VTS（%s）", cfg.ListenPort, cfg.VTSURL))
+	}
+	if portChanged {
+		// Persist the auto-selected port so the request packets and config agree.
+		b.notifyConfigChange()
 	}
 }
 
@@ -583,22 +596,39 @@ func round1(v float64) float64 {
 }
 
 // listenUDP binds the wildcard address in the same address family as the
-// configured iPhone. Using udp4 for the normal IPv4 case keeps WriteToUDP
-// valid on every Windows 11 installation and avoids v6-only dual-stack
-// surprises. With no iPhone configured, IPv4 is the default so a local
-// simulator can still send to the listener.
-func listenUDP(iosIP string, port int) (*net.UDPConn, error) {
+// configured iPhone. If startPort is busy, it walks forward through consecutive
+// ports (the local port is hidden from the UI and the request packet always
+// carries the port we actually bound).
+func listenUDP(iosIP string, startPort int) (*net.UDPConn, int, error) {
+	end := startPort + autoPortScanLimit - 1
+	if end > 65535 {
+		end = 65535
+	}
+	var lastErr error
+	for port := startPort; port <= end; port++ {
+		conn, err := listenUDPAt(iosIP, port)
+		if err == nil {
+			return conn, port, nil
+		}
+		lastErr = err
+	}
+	if lastErr == nil {
+		lastErr = errors.New("没有可用的 UDP 端口")
+	}
+	return nil, 0, lastErr
+}
+
+func listenUDPAt(iosIP string, port int) (*net.UDPConn, error) {
 	if ip := net.ParseIP(iosIP); ip != nil && ip.To4() == nil {
 		return net.ListenUDP("udp6", &net.UDPAddr{IP: net.IPv6zero, Port: port})
 	}
 	return net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4zero, Port: port})
 }
 
-func listenErrorMessage(port int, err error) string {
-	text := strings.ToLower(err.Error())
-	if strings.Contains(text, "address already in use") ||
-		strings.Contains(text, "only one usage of each socket address") {
-		return fmt.Sprintf("端口 %d 已被占用，请更换本机监听端口并保存", port)
+func listenErrorMessage(startPort int, err error) string {
+	attempts := autoPortScanLimit
+	if remaining := 65536 - startPort; attempts > remaining {
+		attempts = remaining
 	}
-	return fmt.Sprintf("端口 %d 无法监听：%v", port, err)
+	return fmt.Sprintf("从端口 %d 起连续 %d 个端口均无法监听（%v）；请关闭占用端口的程序后重试", startPort, attempts, err)
 }

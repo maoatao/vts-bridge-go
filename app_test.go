@@ -112,6 +112,8 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "VTubeStudioBridge", "config.json")
 	cfg := relay.DefaultConfig()
 	cfg.AuthToken = "test-only-token"
+	listenPort := freeUDPPort(t)
+	cfg.ListenPort = listenPort
 	if err := relay.SaveConfig(path, cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -140,12 +142,9 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 		t.Error("SetEnabled(true) without an iPhone address enabled the bridge")
 	}
 
-	listenPort := freeUDPPort(t)
 	next, err := app.SaveConfig(ConfigInput{
 		IOSIP:             "192.168.1.77",
-		IOSPort:           21412,
-		ListenPort:        listenPort,
-		VTSURL:            "ws://127.0.0.1:1",
+		VTSIP:             "127.0.0.1",
 		Smoothing:         0.5,
 		SendRate:          45,
 		RequestIntervalMS: 750,
@@ -157,7 +156,8 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 		t.Fatalf("SaveConfig: %v", err)
 	}
 	if next.Config.IOSIP != "192.168.1.77" || next.Config.ListenPort != listenPort || next.Config.Smoothing != 0.5 ||
-		next.Config.SendRate != 45 || next.Config.PluginDeveloper != "Test Dev" {
+		next.Config.SendRate != 45 || next.Config.PluginDeveloper != "Test Dev" ||
+		next.Config.VTSIP != "127.0.0.1" || next.Config.VTSURL != "ws://127.0.0.1:8001" || next.Config.IOSPort != 21412 {
 		t.Errorf("SaveConfig did not return the applied config: %+v", next.Config)
 	}
 	if !next.Config.HasAuthToken || !next.Enabled {
@@ -186,11 +186,14 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 
 	// Invalid input is rejected and does not change the running config.
 	before := app.GetState().Config
-	if _, err := app.SaveConfig(ConfigInput{IOSIP: "not-an-ip", IOSPort: 21412, ListenPort: listenPort, VTSURL: "ws://127.0.0.1:1", Smoothing: 0.35, SendRate: 60, RequestIntervalMS: 1000, RequestDuration: 3, PluginName: "VTube Studio Bridge", PluginDeveloper: "maoatao"}); err == nil {
+	if _, err := app.SaveConfig(ConfigInput{IOSIP: "not-an-ip", VTSIP: "127.0.0.1", Smoothing: 0.35, SendRate: 60, RequestIntervalMS: 1000, RequestDuration: 3, PluginName: "VTube Studio Bridge", PluginDeveloper: "maoatao"}); err == nil {
 		t.Fatal("SaveConfig accepted an invalid iPhone IP")
 	}
 	if after := app.GetState().Config; after != before {
 		t.Errorf("invalid save changed config: before=%+v after=%+v", before, after)
+	}
+	if _, err := app.SaveConfig(ConfigInput{IOSIP: "192.168.1.77", VTSIP: "ws://127.0.0.1:8001", Smoothing: 0.35, SendRate: 60, RequestIntervalMS: 1000, RequestDuration: 3, PluginName: "VTube Studio Bridge", PluginDeveloper: "maoatao"}); err == nil {
+		t.Fatal("SaveConfig accepted a URL where only a PC VTS IP is allowed")
 	}
 
 	// Pausing is persisted, and later edits must not silently auto-start again.
@@ -201,7 +204,7 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 	if pausedState.Enabled || pausedState.Config.Enabled {
 		t.Errorf("pause was not reflected in state: %+v", pausedState)
 	}
-	stillPaused, err := app.SaveConfig(ConfigInput{IOSIP: "192.168.1.77", IOSPort: 21412, ListenPort: listenPort, VTSURL: "ws://127.0.0.1:1", Smoothing: 0.55, SendRate: 45, RequestIntervalMS: 750, RequestDuration: 4, PluginName: "Relay Test", PluginDeveloper: "Test Dev"})
+	stillPaused, err := app.SaveConfig(ConfigInput{IOSIP: "192.168.1.77", VTSIP: "127.0.0.1", Smoothing: 0.55, SendRate: 45, RequestIntervalMS: 750, RequestDuration: 4, PluginName: "Relay Test", PluginDeveloper: "Test Dev"})
 	if err != nil {
 		t.Fatalf("SaveConfig while paused: %v", err)
 	}

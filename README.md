@@ -36,7 +36,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 - ✅ `go vet ./...`、`go test ./...`、`go test -race ./...` 通过。
 - ✅ UDP 请求/收包、VTS 授权/注入的端到端测试通过（模拟 iPhone 真实 UDP + 模拟 VTS 真实 WebSocket）：60 帧/秒、20 项参数、人脸丢失、暂停/恢复、token 复用。
 - ✅ Wails 客户端逻辑测试：首次运行保持暂停、无 iPhone 地址时拒绝开始、首次有效保存自动开始、暂停后再次保存不自动恢复、配置校验/保存/迁移、token 保留、主题持久化、日志清空、重置授权、启动警告。
-- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：首次运行“等待配置”、首次保存自动开始、配置页、日志页、非法 IP 报错、保存、暂停/恢复、防火墙按钮状态切换、复制/清空日志；浅色 / 深色 / 跟随系统切换及 `prefers-color-scheme` 跟随、原生标题栏调用；品牌名适配、HarmonyOS 字体加载；960×640 无横向溢出；无 JS/CSP 错误。
+- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：界面只保留 iPhone 地址 / PC VTS 地址两个输入；首次运行“等待配置”、首次保存自动开始、非法 IP 报错、保存、暂停/恢复、防火墙按钮状态切换、复制/清空日志；浅色 / 深色 / 跟随系统切换及 `prefers-color-scheme` 跟随、原生标题栏调用；品牌名适配、HarmonyOS 字体加载；960×640 无横向溢出；无 JS/CSP 错误。
 - ✅ macOS Wails 窗口版可构建并成功启动进程；Windows amd64 客户端已交叉编译为 **PE32+ GUI** 单文件。
 - ⚠️ **本分支尚未在 Windows 11 实机运行验证**，也没有真实 iPhone + 真实 VTube Studio 可测。
 - ⚠️ **Windows 防火墙的 PowerShell 查询、UAC 提权、`netsh` 加规则这条路径只通过了交叉编译，未在 Windows 上实际点击过**；首次 Windows 验证请重点看 `%APPDATA%\VTubeStudioBridge\config.json`、防火墙卡片状态和 UAC 提示。
@@ -53,9 +53,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 3. iPhone 端 VTube Studio：设置最下方打开 **“3rd Party PC Clients / 第三方 PC 客户端”**，记下手机 IP 和端口（默认 `21412`）。手机与 PC 必须在同一局域网。
 4. 在客户端 **配置** 页填写：
    - **iPhone 地址**：手机显示的 IPv4 地址；
-   - **iPhone UDP 端口**：默认 `21412`；
-   - **本机监听端口**：默认 `21412`，被占用时换一个空闲端口；
-   - **PC VTS WebSocket 地址**：默认 `ws://127.0.0.1:8001`；
+   - **PC VTS 地址**：通常为 `127.0.0.1`；VTS 在另一台电脑上时填那台电脑的 IP；
    - 点击右下角 **保存并应用**。第一次填写 iPhone 地址并保存后，转发会自动开始，不需要再点“开始转发”。
 5. 首次连接 VTS 时会弹出插件授权窗口（默认插件身份为 **VTube Studio Bridge / maoatao**），点击 **Allow**。顶部状态应变为“转发中”。
 6. 如果状态是“已请求，等待回包”或一直没有数据：
@@ -63,6 +61,12 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
    - 如果是“尚未放行”，点击 **允许通过防火墙**，在 UAC 提示中允许管理员操作；
    - 请确认 Windows 当前网络为“专用网络”，并且手机与 PC 在同一个 Wi-Fi/子网。
 7. 想看事件：点左侧 **日志**。配置页和日志页的内容会持续自动刷新。
+
+界面只保留 **iPhone 地址** 和 **PC VTS 地址** 两个网络输入，不开放容易填错的端口/协议：
+
+- iPhone 端 VTS UDP 监听端口固定按官方默认值 `21412` 使用；
+- 本机监听端口从配置里的 `listenPort`（默认 `21412`）开始自动寻找空闲端口，被占用就顺序尝试 `21413`、`21414`…（最多连续 100 个），实际端口自动写入请求包并在状态栏显示；
+- PC VTS 插件 API 固定按 `ws://<PC VTS 地址>:8001` 连接（VTS 官方插件 API 是本机明文 WebSocket，默认端口 8001；没有 wss 选项）。
 
 > Windows 11 自带 WebView2 运行时；精简版系统或旧系统若窗口空白/提示缺少 WebView2，请安装微软的 WebView2 Runtime。
 >
@@ -110,7 +114,7 @@ Windows 上监听 UDP 端口后，iPhone 的回包可能被 Windows Defender 防
   - 程序：当前 `VTubeStudioBridge.exe` 的完整路径
   - 配置文件：专用网络、域网络
   - 规则名：`VTube Studio Bridge UDP-In`
-- 规则按程序添加，**不是写死端口**，所以以后在界面修改本机监听端口不需要重新放行。
+- 规则按程序添加，**不是写死端口**，所以本机监听端口自动顺延后不需要重新放行。
 - 程序平时不以管理员身份运行，也不需要一直提权；UAC 只用于添加规则的那一次操作。
 - 规则添加时会顺带清理旧版本使用的 `VTS Relay UDP-In` 规则，避免遗留旧规则。
 - 如果移动了 exe 的位置，回到配置页点 **重新应用规则** 即可刷新路径。
@@ -224,9 +228,9 @@ smooth = smooth + α × (target − smooth)
 | 字段 | 说明 | 范围 / 默认 |
 | --- | --- | --- |
 | `iosIP` | iPhone 的 IPv4/IPv6 地址；空字符串表示只监听、不主动请求 | 默认空 |
-| `iosPort` | iPhone 的 UDP 监听端口 | 1–65535，默认 21412 |
-| `listenPort` | 本机接收面捕包的 UDP 端口；会放进请求包的 `ports` | 1–65535，默认 21412 |
-| `vtsURL` | PC VTube Studio WebSocket 地址，只能是 `ws(s)://主机:端口` | 默认 `ws://127.0.0.1:8001` |
+| `iosPort` | iPhone 的 UDP 监听端口，界面不开放 | 固定使用官方默认 21412 |
+| `listenPort` | 本机接收面捕包的起始端口；被占用时启动时自动往后顺延，实际端口写入请求包并回写本字段 | 默认 21412；可手工编辑 config.json 改变起始值 |
+| `vtsURL` | PC VTube Studio WebSocket 地址；界面只填 IP，保存时固定拼成 `ws://<IP>:8001` | 默认 `ws://127.0.0.1:8001` |
 | `smoothing` | 平滑系数 | 0–0.95，默认 0.35 |
 | `sendRate` | 向 VTS 注入的最大帧率 | 10–120，默认 60 |
 | `requestIntervalMs` | 保活请求间隔 | 250–5000ms，默认 1000 |
@@ -304,7 +308,7 @@ go test -race ./...
 
 覆盖内容：
 
-- `internal/relay/*_test.go`：映射方向/角度回绕/平滑、UDP 包解析、官方请求字段、`SimulatedTracking` 的 52 个 blendshape、真实的假 iPhone UDP + 假 VTS WebSocket 端到端（授权、20 项注入、`faceFound=false`、暂停、token 复用）。
+- `internal/relay/*_test.go`：映射方向/角度回绕/平滑、UDP 包解析、官方请求字段、本机监听端口被占用时自动往后顺延、`SimulatedTracking` 的 52 个 blendshape、真实的假 iPhone UDP + 假 VTS WebSocket 端到端（授权、20 项注入、`faceFound=false`、暂停、token 复用）。
 - `app_test.go`：旧配置迁移、损坏配置备份、首次运行保持暂停、无地址时不能开始、首次配置自动开始、暂停状态不被后续保存覆盖、配置保存/校验、UIState 不泄露 token、主题设置持久化且不重启转发、日志清空、重置授权、启动警告。
 - `internal/firewall/firewall_other_test.go`：非 Windows 平台状态和 `ErrUnsupported`。
 - 前端没有进入 `go test`：开发时使用无头 Edge + mock Wails 桥接做了交互验证（配置/日志页、校验、保存、暂停、主题切换、防火墙状态、复制/清空日志、960×640 布局）。
@@ -332,7 +336,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 - 原生 mac 窗口：Wails 进程可成功启动并保持运行（自动化环境无辅助功能权限，未抓取窗口截图）。
 - macOS 预览：`build-macos-app.sh` 生成的 `.app` 可执行文件、bundle 名和 `CFBundleDisplayName` 都是 `VTube Studio Bridge`；`lsappinfo` 确认系统识别到的应用名为带空格的 `VTube Studio Bridge`，Dock/应用菜单不再显示无空格的二进制名。
 - Windows 交叉编译：`dist/VTubeStudioBridge.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
-- 模拟 Wails 桥接的 UI 测试：首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”，品牌名完整显示、HarmonyOS 字体文件可加载；填写 iPhone 地址并保存后自动变为“转发中”；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；日志复制含 7 行；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
+- 模拟 Wails 桥接的 UI 测试：首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”、页面只有 `cfgIosIp` / `cfgVtsIp` 两个连接输入，品牌名完整显示、HarmonyOS 字体文件可加载；填写两个 IP 并保存后使用 `ws://127.0.0.1:8001` 和固定 iPhone 端口并自动变为“转发中”；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；日志 7 行；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
 - 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTS 尚未验证，见第 1 节。
 
 ---
@@ -342,13 +346,13 @@ go run -tags production . -config "$PWD/sim-config.json"
 | 现象 | 排查 |
 | --- | --- |
 | 窗口空白、一直显示“后台未响应” | 等待 1–2 秒看是否恢复；确认不是从源码用“单文件运行配置”启动（见第 7 节 GoLand 提示）；Windows 上确认 WebView2 Runtime 存在。重启客户端，再看日志页。 |
-| 顶部“VTS 未连接” | 启动 PC VTS；确认“允许插件 API 访问”已打开；检查 WebSocket 地址/端口；查看配置页黄色/红色提示与日志。 |
+| 顶部“VTS 未连接” | 启动 PC VTS；确认“允许插件 API 访问”已打开；检查 PC VTS 地址是否正确（插件 API 固定连 `ws://该IP:8001`）；查看配置页黄色/红色提示与日志。 |
 | “等待 VTS 授权”一直不动 | 切到 PC 的 VTube Studio 窗口，看是否被遮挡了 Allow 弹窗；如果之前点了 Deny，页面会提示，先暂停再开始转发重试。 |
 | “已请求，等待回包” / “还没有收到 iPhone 回包” | 手机与 PC 同一 Wi-Fi；iPhone 已开启第三方 PC 客户端；iPhone 地址/端口正确；先在“网络放行”卡片点“允许通过防火墙”；Windows 网络设为“专用网络”；确认 Windows 防火墙或第三方安全软件没有拦截。 |
 | 防火墙按钮点击后没反应/报错 | 检查 UAC 是否被取消；Windows 不是专用/域网络；公司策略或第三方防火墙可能禁止 `netsh`；把报错日志保留。如果 `netsh` 添加失败，可手动放行 `VTubeStudioBridge.exe` 的 UDP 入站。 |
 | 已放行但 iPhone 还是没有回包 | 可能你之前手动放行的是旧端口/其他程序；尝试“重新应用规则”；也检查手机热点、Wi-Fi 隔离、路由器 AP 隔离。 |
 | 参数条/状态正常但模型不动 | VTS 只接收“输入参数”，模型设置里需把 `FaceAngleX/Y/Z`、`EyeOpenLeft/Right`、`MouthOpen` 等输入映射到 Live2D 输出。若同时运行 VBridger 等占用同一参数的插件，先停掉它们。 |
-| 端口被占用 / 配置写入失败 | 换本机监听端口；把 exe 放在可写目录，或用 `-config` 指向可写路径。 |
+| 本机端口被占用 / 配置写入失败 | 程序会自动顺延查找本机空闲端口；如果 100 个连续端口都失败，先关闭占用 UDP 的程序再重试。配置写入失败时把 exe 放在可写目录，或用 `-config` 指向可写路径。 |
 | iPhone 发一两秒就停 | 高级选项里请求间隔/持续时长默认是每 1 秒请求 3 秒；网络很差时可把持续时长调到 5–8 秒（不要超过 10 秒）。 |
 | Windows SmartScreen 提示未知发布者 | exe 未签名，常见提示。仅在信任本仓库源码/构建产物时点“更多信息 → 仍要运行”；也可按第 7 节自行构建。 |
 | 打不开原来的 `http://127.0.0.1:8787` | 这个地址已经没有了。桌面客户端不需要也不提供 Web 控制台；请直接操作程序窗口。 |

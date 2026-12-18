@@ -116,24 +116,17 @@
                   <p>填写两端的地址；点击保存后立即生效。</p>
                 </div>
                 <div class="form-grid">
-                  <div class="field span-2">
+                  <div class="field">
                     <label for="cfgIosIp">iPhone 地址</label>
                     <input id="cfgIosIp" type="text" inputmode="decimal" placeholder="192.168.1.23" spellcheck="false" aria-describedby="iosIpHelp">
-                    <p class="help" id="iosIpHelp">在 iPhone 端 VTube Studio 设置里查看。留空时只监听，不主动请求。</p>
+                    <p class="help" id="iosIpHelp">手机端 VTube Studio 显示的本机地址。</p>
                   </div>
                   <div class="field">
-                    <label for="cfgIosPort">iPhone UDP 端口</label>
-                    <input id="cfgIosPort" type="number" min="1" max="65535" step="1" required>
+                    <label for="cfgVtsIp">PC VTS 地址</label>
+                    <input id="cfgVtsIp" type="text" inputmode="decimal" placeholder="127.0.0.1" spellcheck="false" aria-describedby="vtsIpHint">
+                    <p class="help" id="vtsIpHint">通常为 127.0.0.1；VTS 在另一台电脑时填那台电脑的 IP。</p>
                   </div>
-                  <div class="field">
-                    <label for="cfgListenPort">本机监听端口</label>
-                    <input id="cfgListenPort" type="number" min="1" max="65535" step="1" required>
-                  </div>
-                  <div class="field span-2">
-                    <label for="cfgVtsUrl">PC VTS WebSocket 地址</label>
-                    <input id="cfgVtsUrl" type="text" inputmode="url" placeholder="ws://127.0.0.1:8001" spellcheck="false" required>
-                    <p class="help">先在 PC 端 VTS 里打开“允许插件 API 访问”。首次连接时 VTS 会弹出 Allow 窗口。</p>
-                  </div>
+                  <p class="help span-2">先在 PC 端 VTS 里打开“允许插件 API 访问”。首次连接时 VTS 会弹出 Allow 窗口。</p>
                 </div>
               </section>
 

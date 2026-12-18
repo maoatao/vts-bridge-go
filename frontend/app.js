@@ -6,8 +6,8 @@
     'navConfig', 'navLogs', 'navLogCount', 'sideDot', 'sideStatus', 'sideVersion',
     'pageTitle', 'pageSubtitle', 'runPill', 'runPillText', 'btnToggle', 'btnToggleText',
     'viewConfig', 'viewLogs', 'statusUDP', 'statusPhone', 'statusVTS', 'udpText', 'phoneText',
-    'vtsText', 'rxRate', 'txRate', 'notice', 'noticeTitle', 'noticeText', 'cfgIosIp', 'cfgIosPort',
-    'cfgListenPort', 'cfgVtsUrl', 'cfgSmoothing', 'smoothingOut', 'cfgSendRate', 'cfgReqInterval',
+    'vtsText', 'rxRate', 'txRate', 'notice', 'noticeTitle', 'noticeText', 'cfgIosIp', 'cfgVtsIp',
+    'cfgSmoothing', 'smoothingOut', 'cfgSendRate', 'cfgReqInterval',
     'cfgReqDuration', 'cfgPluginDev', 'cfgPluginName', 'tokenState', 'btnResetAuth', 'fwStatus',
     'fwTitle', 'fwText', 'btnFirewall', 'fwHelp', 'saveHint', 'btnSave', 'logSummary', 'autoScroll',
     'btnCopyLogs', 'btnClearLogs', 'logList', 'logEmpty', 'toasts'
@@ -258,7 +258,7 @@
     const vts = s.vts || {};
     const udp = s.udp || {};
     if (udp.error) {
-      showNotice('error', 'UDP 监听失败', `${udp.error}。请在下方换一个空闲的本机监听端口，再保存。`);
+      showNotice('error', 'UDP 监听失败', `${udp.error}。请关闭占用 UDP 端口的其他程序后重试。`);
       return;
     }
     if (vts.status === 'authorizing') {
@@ -299,9 +299,7 @@
   function fillForm(cfg) {
     if (!cfg) return;
     el.cfgIosIp.value = cfg.iosIP || '';
-    el.cfgIosPort.value = String(cfg.iosPort);
-    el.cfgListenPort.value = String(cfg.listenPort);
-    el.cfgVtsUrl.value = cfg.vtsURL || '';
+    el.cfgVtsIp.value = cfg.vtsIP || '';
     el.cfgSmoothing.value = String(cfg.smoothing);
     el.cfgSendRate.value = String(cfg.sendRate);
     el.cfgReqInterval.value = String(cfg.requestIntervalMs);
@@ -314,9 +312,7 @@
   function readForm() {
     return {
       iosIP: el.cfgIosIp.value.trim(),
-      iosPort: Number(el.cfgIosPort.value),
-      listenPort: Number(el.cfgListenPort.value),
-      vtsURL: el.cfgVtsUrl.value.trim(),
+      vtsIP: el.cfgVtsIp.value.trim(),
       smoothing: Number(el.cfgSmoothing.value),
       sendRate: Number(el.cfgSendRate.value),
       requestIntervalMs: Number(el.cfgReqInterval.value),

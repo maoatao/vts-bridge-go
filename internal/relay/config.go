@@ -59,6 +59,7 @@ type PublicConfig struct {
 	IOSPort           int     `json:"iosPort"`
 	ListenPort        int     `json:"listenPort"`
 	VTSURL            string  `json:"vtsURL"`
+	VTSIP             string  `json:"vtsIP"`
 	Smoothing         float64 `json:"smoothing"`
 	SendRate          int     `json:"sendRate"`
 	RequestIntervalMS int     `json:"requestIntervalMs"`
@@ -90,11 +91,16 @@ func DefaultConfig() Config {
 }
 
 func (c Config) Public() PublicConfig {
+	vtsIP := ""
+	if u, err := url.Parse(c.VTSURL); err == nil {
+		vtsIP = u.Hostname()
+	}
 	return PublicConfig{
 		IOSIP:             c.IOSIP,
 		IOSPort:           c.IOSPort,
 		ListenPort:        c.ListenPort,
 		VTSURL:            c.VTSURL,
+		VTSIP:             vtsIP,
 		Smoothing:         c.Smoothing,
 		SendRate:          c.SendRate,
 		RequestIntervalMS: c.RequestIntervalMS,
