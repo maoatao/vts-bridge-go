@@ -18,10 +18,7 @@ build:
 		-ldflags="-s -w -X main.version=$(VERSION)" -o VTubeStudioBridge .
 
 windows:
-	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -trimpath \
-		-tags "desktop,production" \
-		-ldflags="-H windowsgui -s -w -X main.version=$(VERSION)" \
-		-o dist/VTubeStudioBridge.exe .
+	VERSION=$(VERSION) ./scripts/build-windows.sh
 
 macapp:
 	./scripts/build-macos-app.sh

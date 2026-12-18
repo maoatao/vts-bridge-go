@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Build a proper local macOS .app bundle with the spaced display name and icon.
-# This is for local development/preview; Windows remains the release target.
+# Build a proper macOS .app bundle with the spaced display name and icon, then
+# package it as a versioned zip. Run on macOS with a C toolchain.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 version="${VERSION:-1.1.0}"
+goarch="$(go env GOARCH)"
 app="dist/macos/VTube Studio Bridge.app"
+artifact_name="VTubeStudioBridge_${version}_macos_${goarch}.zip"
+artifact_path="dist/${artifact_name}"
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -24,3 +27,16 @@ if command -v codesign >/dev/null 2>&1; then
 fi
 
 echo "Built: $app"
+
+# The release asset is a zip of the .app bundle (the architecture is the host
+# GOARCH because the macOS Wails frontend uses cgo).
+rm -f "$artifact_path"
+ditto -c -k --sequesterRsrc --keepParent "$app" "$artifact_path"
+
+if command -v sha256sum >/dev/null 2>&1; then
+  (cd dist && sha256sum "$artifact_name" > "${artifact_name}.sha256")
+else
+  (cd dist && shasum -a 256 "$artifact_name" > "${artifact_name}.sha256")
+fi
+echo "Packaged: $artifact_path"
+cat "dist/${artifact_name}.sha256"

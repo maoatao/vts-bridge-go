@@ -55,7 +55,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 
 ## 2. 快速开始（Windows 11）
 
-1. 构建（或从 Release 下载）`VTubeStudioBridge.exe`，双击运行。出现的是程序窗口，不再自动打开浏览器。
+1. 从 Release 下载 Windows 附件（当前版本为 `VTubeStudioBridge_1.1.0_windows_amd64.exe`），双击运行；也可以从源码构建。出现的是程序窗口，不再自动打开浏览器。
 2. PC 端 VTube Studio：设置里打开 **“允许插件 API 访问 / Allow Plugin API access”**。
 3. iPhone 端 VTube Studio：设置最下方打开 **“3rd Party PC Clients / 第三方 PC 客户端”**，记下手机 IP 和端口（默认 `21412`）。手机与 PC 必须在同一局域网。
 4. 在客户端 **中转配置** 页填写：
@@ -91,9 +91,10 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 ### 命令行参数
 
 ```text
-VTubeStudioBridge.exe [-config <配置文件路径>] [-version]
+VTubeStudioBridge_1.1.0_windows_amd64.exe [-config <配置文件路径>] [-version]
 ```
 
+- 文件名格式为 `VTubeStudioBridge_<版本>_<系统>_<架构>.<扩展名>`；以后下载新版本时，把示例中的 `1.1.0` 换成对应版本号。
 - `-config`：显式指定配置文件；留空使用用户配置目录。
 - `-version`：打印版本并退出；`-H windowsgui` 构建下没有控制台，通常可忽略此参数。
 - 不再有 `-web`、`-no-browser` 参数。
@@ -104,7 +105,7 @@ VTubeStudioBridge.exe [-config <配置文件路径>] [-version]
 | --- | --- |
 | Windows | `%APPDATA%\VTubeStudioBridge\config.json` |
 | macOS（开发） | `~/Library/Application Support/VTubeStudioBridge/config.json` |
-| 显式指定 | `VTubeStudioBridge.exe -config D:\VTubeStudioBridge\config.json` |
+| 显式指定 | `VTubeStudioBridge_1.1.0_windows_amd64.exe -config D:\VTubeStudioBridge\config.json` |
 
 如果配置文件损坏，程序会把它改名为 `config.json.invalid-<时间>.json` 备份，再用默认设置启动，并在运行日志页给出警告。
 
@@ -118,7 +119,7 @@ Windows 上监听 UDP 端口后，iPhone 的回包可能被 Windows Defender 防
 - 点击 **允许通过防火墙** 会弹出一次 **UAC 管理员授权**；同意后，程序的一个隐藏助手模式会调用 `netsh advfirewall`：
   - 方向：入站
   - 协议：UDP
-  - 程序：当前 `VTubeStudioBridge.exe` 的完整路径
+  - 程序：当前 Windows exe 的完整路径
   - 配置文件：专用网络、域网络
   - 规则名：`VTube Studio Bridge UDP-In`
 - 规则按程序添加，**不是写死端口**，所以本机监听端口自动顺延后不需要重新放行。
@@ -259,7 +260,7 @@ smooth = smooth + α × (target − smooth)
 
 - **字体**：现有字体栈最前面是 macOS 的系统字体（`-apple-system` / SF Pro / PingFang SC），所以 macOS 上看起来就是苹果默认界面字体。Windows 上会先命中内置的 **HarmonyOS Sans SC Regular**（即 `font/` 目录里的字体，现移到 `frontend/fonts/` 随 exe 打包），中英文都用它；只有 Regular 一个字重，粗体由 WebView 合成。再找不到时才回退到 `Segoe UI Variable` / `Microsoft YaHei UI`。
 - HarmonyOS Sans 的许可允许随软件嵌入和再分发；许可原文保存在 [frontend/fonts/HarmonyOS_Sans_LICENSE.txt](frontend/fonts/HarmonyOS_Sans_LICENSE.txt)，应用设置 → 应用信息中标注了字体名称、版权和许可名称。
-- **图标**：`build/icon.svg` 是源图，导出的 `appicon.png` / `appicon.ico` / `appicon.icns` 位于 `build/`。Windows 构建会通过 `rsrc_windows_amd64.syso` 自动把图标和 DPI 清单链接进 `VTubeStudioBridge.exe`；macOS 调试用的 app bundle 使用 `appicon.icns`。
+- **图标**：`build/icon.svg` 是源图，导出的 `appicon.png` / `appicon.ico` / `appicon.icns` 位于 `build/`。Windows 构建会通过 `rsrc_windows_amd64.syso` 自动把图标和 DPI 清单链接进 exe；macOS 调试用的 app bundle 使用 `appicon.icns`。
 
 ---
 
@@ -283,13 +284,24 @@ go test ./...
 open "dist/macos/VTube Studio Bridge.app"
 ```
 
+发布产物采用 `VTubeStudioBridge_<版本>_<系统>_<架构>.<扩展名>` 命名，并同时生成同名 `.sha256` 文件。当前 v1.1.0 在本机（Apple Silicon）构建出的文件是：
+
+```text
+dist/VTubeStudioBridge_1.1.0_windows_amd64.exe
+dist/VTubeStudioBridge_1.1.0_windows_amd64.exe.sha256
+dist/VTubeStudioBridge_1.1.0_macos_arm64.zip          # 内含 VTube Studio Bridge.app
+dist/VTubeStudioBridge_1.1.0_macos_arm64.zip.sha256
+```
+
+macOS zip 使用本机 `GOARCH`（Apple Silicon 为 `arm64`）；该包为 ad-hoc 签名、未做 Apple 公证，仅作本地预览/测试附件。
+
 构建脚本等价于：
 
 ```bash
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
   go build -trimpath -tags "desktop,production" \
   -ldflags="-H windowsgui -s -w -X main.version=1.1.0" \
-  -o dist/VTubeStudioBridge.exe .
+  -o dist/VTubeStudioBridge_1.1.0_windows_amd64.exe .
 ```
 
 也可以 `make windows`、`make macapp`、`make run`、`make test`、`make race`。注意直接用 `go build -o VTubeStudioBridge` 运行时，Dock/进程菜单会显示二进制文件名（无空格）；需要苹果风格的应用名时请用 `build-macos-app.sh` 或 `make macapp`，它把 `.app`、可执行文件和 `CFBundleDisplayName` 都命名为 `VTube Studio Bridge` 并做 ad-hoc 签名。
@@ -304,7 +316,7 @@ go run github.com/akavel/rsrc@v0.10.2 -arch amd64 \
 
 > **GoLand**：桌面版由 `main.go`、`app.go`、`config_boot.go` 以及 `internal/` 多个文件组成，**不能再使用“单文件运行配置（go build main.go）”**。请把 Run Configuration 的 Run kind 改为 **Directory / Package**，指向项目根目录；不需要额外参数即可启动。`-tags production` 可选（不传也能运行，但 `production` 是发布模式）。
 >
-> `dist/` 已在 `.gitignore` 中忽略，源代码仓库不包含 exe。需要分发时，把 `scripts/build-windows.sh` 生成的 `dist/VTubeStudioBridge.exe` 和对应的 `.sha256` 作为 Release 附件上传，不要提交进 Git。
+> `dist/` 已在 `.gitignore` 中忽略，源代码仓库不包含 exe。需要分发时，把 `scripts/build-windows.sh` 生成的 `dist/VTubeStudioBridge_<版本>_windows_amd64.exe` 和对应的 `.sha256`（以及可选的本机 macOS zip）作为 Release 附件上传，不要提交进 Git。
 
 ---
 
@@ -346,7 +358,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 
 - 原生 mac 窗口：Wails 进程可成功启动并保持运行（自动化环境无辅助功能权限，未抓取窗口截图）。
 - macOS 预览：`build-macos-app.sh` 生成的 `.app` 可执行文件、bundle 名和 `CFBundleDisplayName` 都是 `VTube Studio Bridge`；`lsappinfo` 确认系统识别到的应用名为带空格的 `VTube Studio Bridge`，Dock/应用菜单不再显示无空格的二进制名。
-- Windows 交叉编译：`dist/VTubeStudioBridge.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
+- Windows 交叉编译：`dist/VTubeStudioBridge_1.1.0_windows_amd64.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
 - 模拟 Wails 桥接的 UI 测试：左侧菜单为“中转配置 / 运行日志 / 应用设置”；首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”、连接区只有 `cfgIosIp` / `cfgVtsIp` 两个输入，状态栏标签为 Bridge / iPhone / PC，PC 地址位于两段网络提示之间，两段提示均为单行，品牌名完整显示、HarmonyOS 字体文件可加载；高级选项三个数字项箭头初始隐藏、悬停显示并位于输入框右边缘，手动输入小数显示“仅支持正整数”并阻止保存，箭头可调整发送帧率或按 50 毫秒步进请求间隔；填写两个 IP 并保存后使用 `ws://127.0.0.1:8001` 和固定 iPhone 端口并自动变为“转发中”，网络放行卡片与表单同宽并位于页面底部；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；应用设置页显示外观、当前版本 v1.1.0、禁用状态的检查更新入口、应用信息和恢复出厂设置；日志 7 行；恢复出厂设置弹窗取消不改变状态，二次确认后回到空 iPhone 地址、默认数值、system 主题和“等待配置”，并清空 token；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
 - 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTube Studio 尚未验证，见第 1 节。
 
@@ -360,7 +372,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 | 顶部“VTube Studio 未连接” | 启动 PC VTube Studio；确认“允许插件 API 访问”已打开；检查 PC 地址是否正确（插件 API 固定连 `ws://该IP:8001`）；查看中转配置页黄色/红色提示与运行日志。 |
 | “等待 VTube Studio 授权”一直不动 | 切到 PC 的 VTube Studio 窗口，看是否被遮挡了 Allow 弹窗；如果之前点了 Deny，页面会提示，先暂停再开始转发重试。 |
 | “已请求，等待回包” / “还没有收到 iPhone 回包” | 手机与 PC 同一 Wi-Fi；iPhone 已开启第三方 PC 客户端；iPhone 地址/端口正确；先在“网络放行”卡片点“允许通过防火墙”；Windows 网络设为“专用网络”；确认 Windows 防火墙或第三方安全软件没有拦截。 |
-| 防火墙按钮点击后没反应/报错 | 检查 UAC 是否被取消；Windows 不是专用/域网络；公司策略或第三方防火墙可能禁止 `netsh`；把报错日志保留。如果 `netsh` 添加失败，可手动放行 `VTubeStudioBridge.exe` 的 UDP 入站。 |
+| 防火墙按钮点击后没反应/报错 | 检查 UAC 是否被取消；Windows 不是专用/域网络；公司策略或第三方防火墙可能禁止 `netsh`；把报错日志保留。如果 `netsh` 添加失败，可手动放行所下载 exe 的 UDP 入站。 |
 | 已放行但 iPhone 还是没有回包 | 可能你之前手动放行的是旧端口/其他程序；尝试“重新应用规则”；也检查手机热点、Wi-Fi 隔离、路由器 AP 隔离。 |
 | 参数条/状态正常但模型不动 | VTube Studio 只接收“输入参数”，模型设置里需把 `FaceAngleX/Y/Z`、`EyeOpenLeft/Right`、`MouthOpen` 等输入映射到 Live2D 输出。若同时运行 VBridger 等占用同一参数的插件，先停掉它们。 |
 | 本机端口被占用 / 配置写入失败 | 程序会自动顺延查找本机空闲端口；如果 100 个连续端口都失败，先关闭占用 UDP 的程序再重试。配置写入失败时把 exe 放在可写目录，或用 `-config` 指向可写路径。 |
