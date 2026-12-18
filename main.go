@@ -23,8 +23,8 @@ import (
 //go:embed all:frontend
 var embeddedFrontend embed.FS
 
-// version is set at build time with -ldflags "-X main.version=1.1.0".
-var version = "1.1.0"
+// version is set at build time with -ldflags "-X main.version=1.1.1".
+var version = "1.1.1"
 
 func main() {
 	// The firewall helper is an elevated, hidden instance of this same exe. It

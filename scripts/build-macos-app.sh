@@ -4,7 +4,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-version="${VERSION:-1.1.0}"
+version="${VERSION:-1.1.1}"
 goarch="$(go env GOARCH)"
 app="dist/macos/VTube Studio Bridge.app"
 artifact_name="VTubeStudioBridge_${version}_macos_${goarch}.zip"

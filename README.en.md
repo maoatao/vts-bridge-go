@@ -29,7 +29,7 @@ Dark mode and the logs page are shown in [README.md](README.md).
 
 ## Run
 
-Download the Windows asset from the Release (currently `VTubeStudioBridge_1.1.0_windows_amd64.exe`) and double-click it on Windows 11. Enable the VTube Studio plugin API on PC and **3rd Party PC Clients** on the iPhone VTube Studio app, fill in the iPhone IP and the PC VTube Studio IP (usually `127.0.0.1`), and save. The first valid save starts forwarding automatically and triggers the VTube Studio **Allow** popup; future launches restore the saved state. If the firewall card says the rule is missing, click **允许通过防火墙** and confirm the UAC prompt.
+Download the Windows asset from the Release (currently `VTubeStudioBridge_1.1.1_windows_amd64.exe`) and double-click it on Windows 11. Enable the VTube Studio plugin API on PC and **3rd Party PC Clients** on the iPhone VTube Studio app, fill in the iPhone IP and the PC VTube Studio IP (usually `127.0.0.1`), and save. The first valid save starts forwarding automatically and triggers the VTube Studio **Allow** popup; future launches restore the saved state. If the firewall card says the rule is missing, click **允许通过防火墙** and confirm the UAC prompt.
 
 The old `http://127.0.0.1:8787` page no longer exists.
 
@@ -39,7 +39,7 @@ Requires Go 1.21+ and the dependencies in `go.mod` (Wails v2.8.2). No Wails CLI 
 
 ```bash
 go test ./...
-./scripts/build-windows.sh     # -> dist/VTubeStudioBridge_1.1.0_windows_amd64.exe (Windows amd64 GUI)
+./scripts/build-windows.sh     # -> dist/VTubeStudioBridge_1.1.1_windows_amd64.exe (Windows amd64 GUI)
 ```
 
 The script runs the equivalent of:
@@ -47,11 +47,11 @@ The script runs the equivalent of:
 ```bash
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
   go build -trimpath -tags "desktop,production" \
-  -ldflags="-H windowsgui -s -w -X main.version=1.1.0" \
-  -o dist/VTubeStudioBridge_1.1.0_windows_amd64.exe .
+  -ldflags="-H windowsgui -s -w -X main.version=1.1.1" \
+  -o dist/VTubeStudioBridge_1.1.1_windows_amd64.exe .
 ```
 
-Release artifacts use the name `VTubeStudioBridge_<version>_<os>_<arch>.<ext>` with a sibling `.sha256` file. On this Apple Silicon machine the v1.1.0 assets are `dist/VTubeStudioBridge_1.1.0_windows_amd64.exe` and `dist/VTubeStudioBridge_1.1.0_macos_arm64.zip` (the latter contains the ad-hoc signed, non-notarized `VTube Studio Bridge.app`).
+Release artifacts use the name `VTubeStudioBridge_<version>_<os>_<arch>.<ext>` with a sibling `.sha256` file. On this Apple Silicon machine the v1.1.1 assets are `dist/VTubeStudioBridge_1.1.1_windows_amd64.exe` and `dist/VTubeStudioBridge_1.1.1_macos_arm64.zip` (the latter contains the ad-hoc signed, non-notarized `VTube Studio Bridge.app`).
 
 For local macOS preview use a C toolchain and `./scripts/build-macos-app.sh`, then open `dist/macos/VTube Studio Bridge.app`. The script builds a proper signed-for-local `.app` whose bundle, executable and `CFBundleDisplayName` all use the spaced name `VTube Studio Bridge`, so Dock/menu labels show the spaces (a bare `go build -o VTubeStudioBridge` would display the binary filename instead). `darwin_link.go` adds the `UniformTypeIdentifiers` framework missing from Wails v2.8.2's linker flags on recent macOS SDKs. In GoLand use a **Directory / Package** run configuration, not the old single-file `main.go` configuration.
 

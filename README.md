@@ -55,7 +55,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 
 ## 2. 快速开始（Windows 11）
 
-1. 从 Release 下载 Windows 附件（当前版本为 `VTubeStudioBridge_1.1.0_windows_amd64.exe`），双击运行；也可以从源码构建。出现的是程序窗口，不再自动打开浏览器。
+1. 从 Release 下载 Windows 附件（当前版本为 `VTubeStudioBridge_1.1.1_windows_amd64.exe`），双击运行；也可以从源码构建。出现的是程序窗口，不再自动打开浏览器。
 2. PC 端 VTube Studio：设置里打开 **“允许插件 API 访问 / Allow Plugin API access”**。
 3. iPhone 端 VTube Studio：设置最下方打开 **“3rd Party PC Clients / 第三方 PC 客户端”**，记下手机 IP 和端口（默认 `21412`）。手机与 PC 必须在同一局域网。
 4. 在客户端 **中转配置** 页填写：
@@ -91,10 +91,10 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 ### 命令行参数
 
 ```text
-VTubeStudioBridge_1.1.0_windows_amd64.exe [-config <配置文件路径>] [-version]
+VTubeStudioBridge_1.1.1_windows_amd64.exe [-config <配置文件路径>] [-version]
 ```
 
-- 文件名格式为 `VTubeStudioBridge_<版本>_<系统>_<架构>.<扩展名>`；以后下载新版本时，把示例中的 `1.1.0` 换成对应版本号。
+- 文件名格式为 `VTubeStudioBridge_<版本>_<系统>_<架构>.<扩展名>`；以后下载新版本时，把示例中的 `1.1.1` 换成对应版本号。
 - `-config`：显式指定配置文件；留空使用用户配置目录。
 - `-version`：打印版本并退出；`-H windowsgui` 构建下没有控制台，通常可忽略此参数。
 - 不再有 `-web`、`-no-browser` 参数。
@@ -105,7 +105,7 @@ VTubeStudioBridge_1.1.0_windows_amd64.exe [-config <配置文件路径>] [-versi
 | --- | --- |
 | Windows | `%APPDATA%\VTubeStudioBridge\config.json` |
 | macOS（开发） | `~/Library/Application Support/VTubeStudioBridge/config.json` |
-| 显式指定 | `VTubeStudioBridge_1.1.0_windows_amd64.exe -config D:\VTubeStudioBridge\config.json` |
+| 显式指定 | `VTubeStudioBridge_1.1.1_windows_amd64.exe -config D:\VTubeStudioBridge\config.json` |
 
 如果配置文件损坏，程序会把它改名为 `config.json.invalid-<时间>.json` 备份，再用默认设置启动，并在运行日志页给出警告。
 
@@ -284,13 +284,13 @@ go test ./...
 open "dist/macos/VTube Studio Bridge.app"
 ```
 
-发布产物采用 `VTubeStudioBridge_<版本>_<系统>_<架构>.<扩展名>` 命名，并同时生成同名 `.sha256` 文件。当前 v1.1.0 在本机（Apple Silicon）构建出的文件是：
+发布产物采用 `VTubeStudioBridge_<版本>_<系统>_<架构>.<扩展名>` 命名，并同时生成同名 `.sha256` 文件。当前 v1.1.1 在本机（Apple Silicon）构建出的文件是：
 
 ```text
-dist/VTubeStudioBridge_1.1.0_windows_amd64.exe
-dist/VTubeStudioBridge_1.1.0_windows_amd64.exe.sha256
-dist/VTubeStudioBridge_1.1.0_macos_arm64.zip          # 内含 VTube Studio Bridge.app
-dist/VTubeStudioBridge_1.1.0_macos_arm64.zip.sha256
+dist/VTubeStudioBridge_1.1.1_windows_amd64.exe
+dist/VTubeStudioBridge_1.1.1_windows_amd64.exe.sha256
+dist/VTubeStudioBridge_1.1.1_macos_arm64.zip          # 内含 VTube Studio Bridge.app
+dist/VTubeStudioBridge_1.1.1_macos_arm64.zip.sha256
 ```
 
 macOS zip 使用本机 `GOARCH`（Apple Silicon 为 `arm64`）；该包为 ad-hoc 签名、未做 Apple 公证，仅作本地预览/测试附件。
@@ -300,8 +300,8 @@ macOS zip 使用本机 `GOARCH`（Apple Silicon 为 `arm64`）；该包为 ad-ho
 ```bash
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
   go build -trimpath -tags "desktop,production" \
-  -ldflags="-H windowsgui -s -w -X main.version=1.1.0" \
-  -o dist/VTubeStudioBridge_1.1.0_windows_amd64.exe .
+  -ldflags="-H windowsgui -s -w -X main.version=1.1.1" \
+  -o dist/VTubeStudioBridge_1.1.1_windows_amd64.exe .
 ```
 
 也可以 `make windows`、`make macapp`、`make run`、`make test`、`make race`。注意直接用 `go build -o VTubeStudioBridge` 运行时，Dock/进程菜单会显示二进制文件名（无空格）；需要苹果风格的应用名时请用 `build-macos-app.sh` 或 `make macapp`，它把 `.app`、可执行文件和 `CFBundleDisplayName` 都命名为 `VTube Studio Bridge` 并做 ad-hoc 签名。
@@ -358,8 +358,8 @@ go run -tags production . -config "$PWD/sim-config.json"
 
 - 原生 mac 窗口：Wails 进程可成功启动并保持运行（自动化环境无辅助功能权限，未抓取窗口截图）。
 - macOS 预览：`build-macos-app.sh` 生成的 `.app` 可执行文件、bundle 名和 `CFBundleDisplayName` 都是 `VTube Studio Bridge`；`lsappinfo` 确认系统识别到的应用名为带空格的 `VTube Studio Bridge`，Dock/应用菜单不再显示无空格的二进制名。
-- Windows 交叉编译：`dist/VTubeStudioBridge_1.1.0_windows_amd64.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
-- 模拟 Wails 桥接的 UI 测试：左侧菜单为“中转配置 / 运行日志 / 应用设置”；首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”、连接区只有 `cfgIosIp` / `cfgVtsIp` 两个输入，状态栏标签为 Bridge / iPhone / PC，PC 地址位于两段网络提示之间，两段提示均为单行，品牌名完整显示、HarmonyOS 字体文件可加载；高级选项三个数字项箭头初始隐藏、悬停显示并位于输入框右边缘，手动输入小数显示“仅支持正整数”并阻止保存，箭头可调整发送帧率或按 50 毫秒步进请求间隔；填写两个 IP 并保存后使用 `ws://127.0.0.1:8001` 和固定 iPhone 端口并自动变为“转发中”，网络放行卡片与表单同宽并位于页面底部；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；应用设置页显示外观、当前版本 v1.1.0、禁用状态的检查更新入口、应用信息和恢复出厂设置；日志 7 行；恢复出厂设置弹窗取消不改变状态，二次确认后回到空 iPhone 地址、默认数值、system 主题和“等待配置”，并清空 token；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
+- Windows 交叉编译：`dist/VTubeStudioBridge_1.1.1_windows_amd64.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 19 MB（含 7.9 MB 的 HarmonyOS Sans 字体）；`CGO_ENABLED=0`；PE 包含 `.rsrc` 资源段（图标 + DPI 清单）。
+- 模拟 Wails 桥接的 UI 测试：左侧菜单为“中转配置 / 运行日志 / 应用设置”；首次运行为“等待配置”、开始按钮禁用、提示“先完成首次配置”、连接区只有 `cfgIosIp` / `cfgVtsIp` 两个输入，状态栏标签为 Bridge / iPhone / PC，PC 地址位于两段网络提示之间，两段提示均为单行，品牌名完整显示、HarmonyOS 字体文件可加载；高级选项三个数字项箭头初始隐藏、悬停显示并位于输入框右边缘，手动输入小数显示“仅支持正整数”并阻止保存，箭头可调整发送帧率或按 50 毫秒步进请求间隔；填写两个 IP 并保存后使用 `ws://127.0.0.1:8001` 和固定 iPhone 端口并自动变为“转发中”，网络放行卡片与表单同宽并位于页面底部；浅色 / 深色 / 跟随系统切换及原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；应用设置页显示外观、当前版本 v1.1.1、禁用状态的检查更新入口、应用信息和恢复出厂设置；日志 7 行；恢复出厂设置弹窗取消不改变状态，二次确认后回到空 iPhone 地址、默认数值、system 主题和“等待配置”，并清空 token；960×640 无横向溢出；页面无旧品牌、无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
 - 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTube Studio 尚未验证，见第 1 节。
 
 ---

@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-VERSION ?= 1.1.0
+VERSION ?= 1.1.1
 GO ?= go
 
 .PHONY: test race run build windows macapp clean
