@@ -317,14 +317,6 @@ summary:focus-visible {
   letter-spacing: 0.02em;
 }
 
-.font-credit {
-  color: var(--faint);
-  font-family: var(--font-sans);
-  font-size: 8.5px;
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
 .link-btn {
   padding: 0;
   border: 0;

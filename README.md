@@ -258,7 +258,7 @@ smooth = smooth + α × (target − smooth)
 ### 字体与图标
 
 - **字体**：现有字体栈最前面是 macOS 的系统字体（`-apple-system` / SF Pro / PingFang SC），所以 macOS 上看起来就是苹果默认界面字体。Windows 上会先命中内置的 **HarmonyOS Sans SC Regular**（即 `font/` 目录里的字体，现移到 `frontend/fonts/` 随 exe 打包），中英文都用它；只有 Regular 一个字重，粗体由 WebView 合成。再找不到时才回退到 `Segoe UI Variable` / `Microsoft YaHei UI`。
-- HarmonyOS Sans 的许可允许随软件嵌入和再分发；许可原文保存在 [frontend/fonts/HarmonyOS_Sans_LICENSE.txt](frontend/fonts/HarmonyOS_Sans_LICENSE.txt)，侧栏底部也标注了字体名称。
+- HarmonyOS Sans 的许可允许随软件嵌入和再分发；许可原文保存在 [frontend/fonts/HarmonyOS_Sans_LICENSE.txt](frontend/fonts/HarmonyOS_Sans_LICENSE.txt)，应用设置 → 应用信息中标注了字体名称、版权和许可名称。
 - **图标**：`build/icon.svg` 是源图，导出的 `appicon.png` / `appicon.ico` / `appicon.icns` 位于 `build/`。Windows 构建会通过 `rsrc_windows_amd64.syso` 自动把图标和 DPI 清单链接进 `VTubeStudioBridge.exe`；macOS 调试用的 app bundle 使用 `appicon.icns`。
 
 ---
