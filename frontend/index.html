@@ -1,10 +1,24 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-mode="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <title>VTS Relay</title>
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('vts-relay-theme');
+        if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = (mode === 'dark' || (mode === 'system' && dark)) ? 'dark' : 'light';
+        document.documentElement.dataset.themeMode = mode;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+        document.documentElement.dataset.themeMode = 'system';
+      }
+    }());
+  </script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
@@ -62,9 +76,8 @@
           <span class="status-pill is-paused" id="runPill" role="status" aria-live="polite">
             <i></i><span id="runPillText">载入中</span>
           </span>
-          <button class="btn btn-ghost" id="btnSim" type="button" disabled>模拟输入</button>
-          <button class="btn btn-primary" id="btnToggle" type="button" disabled>
-            <span class="btn-dot"></span><span id="btnToggleText">开始转发</span>
+          <button class="btn btn-toggle is-start" id="btnToggle" type="button" disabled>
+            <span id="btnToggleText">开始转发</span>
           </button>
         </div>
       </header>
@@ -168,7 +181,7 @@
                     </div>
                     <div class="token-row">
                       <span id="tokenState">尚未授权</span>
-                      <button class="link-btn is-coral" id="btnResetAuth" type="button" disabled>重置授权</button>
+                      <button class="link-btn is-danger" id="btnResetAuth" type="button" disabled>重置授权</button>
                     </div>
                     <p class="help">请求时长 0.5–10 秒；请求间隔越短，iPhone 越不容易停止回包。</p>
                   </div>
@@ -186,17 +199,21 @@
                   <i id="fwDot"></i>
                   <div><strong id="fwTitle">正在检查…</strong><p id="fwText">正在读取 Windows 防火墙规则。</p></div>
                 </div>
-                <button class="btn btn-outline btn-block" id="btnFirewall" type="button" disabled>允许通过防火墙</button>
+                <button class="btn btn-tinted btn-block" id="btnFirewall" type="button" disabled>允许通过防火墙</button>
                 <p class="help" id="fwHelp">会弹出一次 UAC 管理员授权，由 Windows 添加规则。</p>
               </section>
 
-              <section class="card steps-card">
-                <h2>连接顺序</h2>
-                <ol class="steps">
-                  <li><b>PC 端 VTube Studio</b><span>设置里开启“允许插件 API 访问”</span></li>
-                  <li><b>iPhone 端 VTube Studio</b><span>开启“3rd Party PC Clients / 第三方 PC 客户端”</span></li>
-                  <li><b>保存并开始转发</b><span>回到这里填写 iPhone 地址，VTS 弹窗点 Allow</span></li>
-                </ol>
+              <section class="card appearance-card">
+                <div class="card-head">
+                  <h2>外观</h2>
+                  <p>立即生效并记住你的选择。</p>
+                </div>
+                <div class="segmented" role="radiogroup" aria-label="主题模式">
+                  <button class="segment is-active" type="button" role="radio" aria-checked="true" data-theme-option="system">跟随系统</button>
+                  <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="light">浅色</button>
+                  <button class="segment" type="button" role="radio" aria-checked="false" data-theme-option="dark">深色</button>
+                </div>
+                <p class="help">“跟随系统”会随 Windows 的浅色 / 深色外观自动切换。</p>
               </section>
             </aside>
           </div>

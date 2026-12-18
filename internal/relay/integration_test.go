@@ -3,7 +3,6 @@ package relay
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -329,16 +328,12 @@ func TestBridgeEndToEndWithFakePhoneAndFakeVTS(t *testing.T) {
 		t.Errorf("token/auth requests = %d/%d, want 1/>=1", tokenRequests, authRequests)
 	}
 
-	// Pausing must stop UDP, VTS and the simulator; the simulator must refuse
-	// to start while paused.
+	// Pausing must stop UDP and VTS.
 	b.SetEnabled(false)
 	waitFor(t, 2*time.Second, "paused snapshot", func() bool {
 		s := b.Snapshot()
-		return !s.Enabled && !s.UDP.Listening && !s.Input.Receiving && s.VTS.Status == "disabled" && !s.Simulate
+		return !s.Enabled && !s.UDP.Listening && !s.Input.Receiving && s.VTS.Status == "disabled"
 	})
-	if err := b.SetSimulate(true); !errors.Is(err, ErrPaused) {
-		t.Errorf("SetSimulate(true) while paused = %v, want ErrPaused", err)
-	}
 
 	// Resuming must reuse the saved token: no new Allow popup/token request.
 	b.SetEnabled(true)
@@ -356,23 +351,6 @@ func TestBridgeEndToEndWithFakePhoneAndFakeVTS(t *testing.T) {
 		t.Errorf("auth requests after resume = %d, want >=2", authAfterResume)
 	}
 
-	// The built-in simulator must feed the same mapping/injection path without
-	// any iPhone packet.
-	if err := b.SetSimulate(true); err != nil {
-		t.Fatalf("SetSimulate(true): %v", err)
-	}
-	simFrame := waitInject(t, fakeVTS.injects, "simulator frame")
-	if !simFrame.FaceFound || len(simFrame.ParameterValues) != 20 {
-		t.Errorf("unexpected simulator inject: %+v", simFrame)
-	}
-	waitFor(t, 2*time.Second, "simulator snapshot", func() bool {
-		s := b.Snapshot()
-		return s.Simulate && s.Input.Receiving && s.Input.Source == "simulator" && s.Input.FaceFound
-	})
-	if err := b.SetSimulate(false); err != nil {
-		t.Fatalf("SetSimulate(false): %v", err)
-	}
-	waitFor(t, time.Second, "simulator off", func() bool { return !b.Snapshot().Simulate })
 }
 
 func TestSimulatedTrackingHas52ShapesAndIsFinite(t *testing.T) {

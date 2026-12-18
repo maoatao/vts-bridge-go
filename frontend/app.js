@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   const ELEMENT_IDS = [
     'navConfig', 'navLogs', 'navLogCount', 'sideDot', 'sideStatus', 'sideVersion', 'btnQuit',
-    'pageTitle', 'pageSubtitle', 'runPill', 'runPillText', 'btnSim', 'btnToggle', 'btnToggleText',
+    'pageTitle', 'pageSubtitle', 'runPill', 'runPillText', 'btnToggle', 'btnToggleText',
     'viewConfig', 'viewLogs', 'statusUDP', 'statusPhone', 'statusVTS', 'udpText', 'phoneText',
     'vtsText', 'rxRate', 'txRate', 'notice', 'noticeTitle', 'noticeText', 'cfgIosIp', 'cfgIosPort',
     'cfgListenPort', 'cfgVtsUrl', 'cfgSmoothing', 'smoothingOut', 'cfgSendRate', 'cfgReqInterval',
@@ -28,13 +28,21 @@
     formMsg: null,
     logKey: '',
     polling: false,
-    pollTimer: null
+    pollTimer: null,
+    themeMode: 'system',
+    nativeThemeMode: null
   };
 
   const VIEW_META = {
     config: { title: '配置', subtitle: '连接 iPhone 与 PC VTube Studio' },
     logs: { title: '日志', subtitle: '连接、授权与运行事件' }
   };
+
+  const THEME_VALUES = ['system', 'light', 'dark'];
+  const systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const themeButtons = Array.from(document.querySelectorAll('[data-theme-option]'));
+
+  /* ── Small helpers ─────────────────────────────────────────────────── */
 
   function bridge(method, ...args) {
     const api = window.go && window.go.main && window.go.main.App;
@@ -49,10 +57,6 @@
     if (typeof err === 'string') return err;
     if (typeof err.message === 'string' && err.message) return err.message;
     return String(err);
-  }
-
-  function clamp(value, lo, hi) {
-    return Math.min(hi, Math.max(lo, value));
   }
 
   function number(value, fallback = 0) {
@@ -84,7 +88,66 @@
     window.setTimeout(() => {
       node.classList.add('is-leaving');
       window.setTimeout(() => node.remove(), 220);
-    }, 3600);
+    }, 3400);
+  }
+
+  /* ── Theme ─────────────────────────────────────────────────────────── */
+
+  function resolveTheme(mode) {
+    if (mode === 'light' || mode === 'dark') return mode;
+    return systemDark && systemDark.matches ? 'dark' : 'light';
+  }
+
+  function rememberTheme(mode) {
+    try {
+      if (window.localStorage.getItem('vts-relay-theme') !== mode) {
+        window.localStorage.setItem('vts-relay-theme', mode);
+      }
+    } catch (_) {
+      // localStorage can be unavailable in hardened webviews; the backend
+      // config remains authoritative, so this is only a first-paint cache.
+    }
+  }
+
+  function applyTheme(mode, options = {}) {
+    const normalized = THEME_VALUES.includes(mode) ? mode : 'system';
+    const resolved = resolveTheme(normalized);
+    const root = document.documentElement;
+    root.dataset.theme = resolved;
+    root.dataset.themeMode = normalized;
+    view.themeMode = normalized;
+    for (const button of themeButtons) {
+      const active = button.dataset.themeOption === normalized;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+    if (options.cache !== false) rememberTheme(normalized);
+    if (options.native && view.nativeThemeMode !== normalized) {
+      const runtime = window.runtime;
+      if (runtime) {
+        if (normalized === 'dark' && typeof runtime.WindowSetDarkTheme === 'function') {
+          runtime.WindowSetDarkTheme();
+        } else if (normalized === 'light' && typeof runtime.WindowSetLightTheme === 'function') {
+          runtime.WindowSetLightTheme();
+        } else if (normalized === 'system' && typeof runtime.WindowSetSystemDefaultTheme === 'function') {
+          runtime.WindowSetSystemDefaultTheme();
+        }
+        view.nativeThemeMode = normalized;
+      }
+    }
+  }
+
+  async function onThemeClick(event) {
+    const mode = event.currentTarget.dataset.themeOption;
+    if (!view.state || busy() || !THEME_VALUES.includes(mode)) return;
+    if ((view.state.config.theme || 'system') === mode) return;
+    await runAction('SetTheme', mode);
+  }
+
+  if (systemDark) {
+    systemDark.addEventListener('change', () => {
+      if (view.themeMode === 'system') applyTheme('system', { native: false, cache: false });
+    });
   }
 
   /* ── Header / controls ─────────────────────────────────────────────── */
@@ -95,7 +158,6 @@
     if (s.udp && s.udp.error) return ['UDP 端口异常', 'is-error'];
     const status = s.vts && s.vts.status;
     if (status === 'connected') {
-      if (s.simulate) return ['模拟转发中', 'is-sim'];
       if (!s.config.iosIP) return ['待填写 iPhone', 'is-waiting'];
       return ['转发中', 'is-live'];
     }
@@ -127,19 +189,17 @@
     const vts = s.vts || {};
     const ios = s.ios || {};
 
-    if (!s.enabled) {
-      setStatusCell('statusUDP', udp.error ? '监听失败' : '已暂停', udp.error ? 'is-bad' : '');
-    } else if (udp.error) {
+    if (udp.error && s.enabled) {
       setStatusCell('statusUDP', '监听失败', 'is-bad');
+    } else if (!s.enabled) {
+      setStatusCell('statusUDP', '已暂停', '');
     } else if (udp.listening) {
       setStatusCell('statusUDP', `监听 :${udp.port}`, 'is-good');
     } else {
       setStatusCell('statusUDP', '未启动', '');
     }
 
-    if (s.simulate) {
-      setStatusCell('statusPhone', '内置模拟输入', 'is-sim');
-    } else if (!s.config.iosIP) {
+    if (!s.config.iosIP) {
       setStatusCell('statusPhone', '未设置 iPhone 地址', '');
     } else if (!s.enabled) {
       setStatusCell('statusPhone', '已暂停', '');
@@ -189,7 +249,6 @@
       hideNotice();
       return;
     }
-    const input = s.input || {};
     const vts = s.vts || {};
     const udp = s.udp || {};
     if (udp.error) {
@@ -208,11 +267,11 @@
       showNotice('error', 'iPhone 请求发送失败', s.ios.error + '。');
       return;
     }
-    if (vts.status === 'connected' && !s.config.iosIP && !s.simulate) {
+    if (vts.status === 'connected' && !s.config.iosIP) {
       showNotice('warn', '还差一步：填写 iPhone 地址', '填好 iPhone 地址并保存后，GoRelay 就会向手机请求面捕数据。');
       return;
     }
-    if (vts.status === 'connected' && s.config.iosIP && !s.simulate && !input.receiving) {
+    if (vts.status === 'connected' && s.config.iosIP && !s.input.receiving) {
       showNotice(
         'warn',
         '还没有收到 iPhone 回包',
@@ -226,9 +285,9 @@
   /* ── Config form ───────────────────────────────────────────────────── */
 
   function setSmoothingDisplay() {
-    const value = clamp(number(el.cfgSmoothing.value, 0.35), 0, 0.95);
+    const value = Math.min(0.95, Math.max(0, number(el.cfgSmoothing.value, 0.35)));
     el.smoothingOut.textContent = Math.round(value * 100) + '%';
-    el.cfgSmoothing.style.setProperty('--fill', ((value / 0.95) * 100).toFixed(1) + '%');
+    el.cfgSmoothing.style.setProperty('--range-fill', ((value / 0.95) * 100).toFixed(1) + '%');
   }
 
   function fillForm(cfg) {
@@ -330,10 +389,7 @@
     el.btnToggleText.textContent = s.enabled ? '暂停转发' : '开始转发';
     el.btnToggle.classList.toggle('is-start', !s.enabled);
 
-    el.btnSim.disabled = blocked || !s.enabled || !s.udp.listening;
-    el.btnSim.textContent = s.simulate ? '停止模拟' : '模拟输入';
-    el.btnSim.classList.toggle('is-on', !!s.simulate);
-    el.btnSim.setAttribute('aria-pressed', s.simulate ? 'true' : 'false');
+    for (const button of themeButtons) button.disabled = blocked;
 
     updateSaveUI();
     updateTokenUI(s);
@@ -427,6 +483,8 @@
 
   function applyState(s) {
     view.state = s;
+    applyTheme(s.config.theme || 'system', { native: true, cache: true });
+
     const [pillText, pillKind] = pillFor(s);
     setPill(pillText, pillKind);
     setSideStatus(pillText, pillKind);
@@ -447,11 +505,11 @@
       showNotice('error', '客户端后台未响应', (message || '请稍候') + '；界面会自动重试。');
     }
     el.btnToggle.disabled = true;
-    el.btnSim.disabled = true;
     el.btnSave.disabled = true;
     el.btnFirewall.disabled = true;
     el.btnResetAuth.disabled = true;
     el.btnClearLogs.disabled = true;
+    for (const button of themeButtons) button.disabled = true;
     el.saveHint.textContent = '无法连接客户端后台，正在自动重试…';
     el.saveHint.className = 'save-hint is-error';
   }
@@ -511,15 +569,6 @@
     if (!s) return;
     if (target && s.udp && s.udp.error) toast('已开启转发，但 UDP 端口仍不可用，请修改监听端口后保存', 'error');
     else toast(target ? '已开始转发' : '已暂停转发', 'ok');
-  }
-
-  async function onSimulate() {
-    if (!view.state || busy()) return;
-    const target = !view.state.simulate;
-    const s = await runAction('SetSimulate', target);
-    if (!s) return;
-    if (target) toast(s.vts && s.vts.status === 'connected' ? '内置模拟输入已开启' : '内置模拟输入已开启，VTS 尚未连接，仅本机预览', 'ok');
-    else toast('已停止内置模拟输入', 'ok');
   }
 
   async function onResetAuth() {
@@ -625,9 +674,13 @@
 
   /* ── Wiring ────────────────────────────────────────────────────────── */
 
+  const initialMode = document.documentElement.dataset.themeMode;
+  applyTheme(THEME_VALUES.includes(initialMode) ? initialMode : 'system', { native: false, cache: false });
+
   if (!window.go || !window.go.main || !window.go.main.App) {
     setTimeout(() => {
       if (!window.go || !window.go.main || !window.go.main.App) {
+        view.offline = true;
         applyOffline('客户端桥接尚未就绪');
       }
     }, 1500);
@@ -636,7 +689,6 @@
   el.navConfig.addEventListener('click', () => setActiveView('config'));
   el.navLogs.addEventListener('click', () => setActiveView('logs'));
   el.btnToggle.addEventListener('click', onToggle);
-  el.btnSim.addEventListener('click', onSimulate);
   el.btnResetAuth.addEventListener('click', onResetAuth);
   el.btnCopyLogs.addEventListener('click', onCopyLogs);
   el.btnClearLogs.addEventListener('click', onClearLogs);
@@ -645,6 +697,7 @@
   el.autoScroll.addEventListener('change', () => {
     if (el.autoScroll.checked) scrollLogsToBottom();
   });
+  for (const button of themeButtons) button.addEventListener('click', onThemeClick);
   el.viewConfig.addEventListener('submit', onSave);
   el.viewConfig.addEventListener('input', onFormInput);
 

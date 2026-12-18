@@ -7,15 +7,24 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 本分支（`feature/wails-client`）把原来的浏览器控制台换成了 **Wails v2 桌面窗口**：
 
 - 只有 **配置** 和 **日志** 两个页面，不再有人脸预览、曲线图和宣传页式首页；
+- 提供 **浅色 / 深色 / 跟随系统** 三种外观模式，主题设置独立保存、立即生效，并同步原生标题栏；
 - 原生窗口 + 系统 WebView2，不需要打开浏览器，不再监听 `127.0.0.1:8787`；
 - Windows 防火墙支持在配置页一键放行（弹出一次 UAC 管理员授权）；
 - 配置改存用户配置目录，并自动导入旧版 `config.json`。
 
-![配置页](docs/screenshots/client-config.png)
+**浅色**
+
+![浅色配置页](docs/screenshots/client-config.png)
+
+**深色**
+
+![深色配置页](docs/screenshots/client-config-dark.png)
+
+**日志页**
 
 ![日志页](docs/screenshots/client-logs.png)
 
-> 截图为无头浏览器 + 模拟 Wails 桥接的界面验证环境；数据为演示数据。
+> 截图来自无头浏览器 + 模拟 Wails 桥接的界面验证环境；数据为演示数据。界面采用类似 macOS / iOS“设置”的分组卡片与系统蓝色主按钮，不再使用深色背景 + 绿色按钮的旧风格，也不再包含模拟输入。
 
 ---
 
@@ -24,9 +33,9 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 本分支的实际验证范围：
 
 - ✅ `go vet ./...`、`go test ./...`、`go test -race ./...` 通过。
-- ✅ UDP 请求/收包、VTS 授权/注入的端到端测试通过（模拟 iPhone 真实 UDP + 模拟 VTS 真实 WebSocket）：60 帧/秒、20 项参数、人脸丢失、暂停/恢复、token 复用、内置模拟器。
-- ✅ Wails 客户端逻辑测试：配置校验/保存/迁移、token 保留、日志清空、重置授权、暂停时禁止模拟、启动警告。
-- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：配置页、日志页、非法 IP 报错、保存、暂停/恢复、模拟输入、防火墙按钮状态切换、复制/清空日志、960×640 无横向溢出；无 JS/CSP 错误。
+- ✅ UDP 请求/收包、VTS 授权/注入的端到端测试通过（模拟 iPhone 真实 UDP + 模拟 VTS 真实 WebSocket）：60 帧/秒、20 项参数、人脸丢失、暂停/恢复、token 复用。
+- ✅ Wails 客户端逻辑测试：配置校验/保存/迁移、token 保留、主题持久化、日志清空、重置授权、启动警告。
+- ✅ 无头 Edge 加载真实前端并以 mock Wails 桥接操作：配置页、日志页、非法 IP 报错、保存、暂停/恢复、防火墙按钮状态切换、复制/清空日志；浅色 / 深色 / 跟随系统切换及 `prefers-color-scheme` 跟随、原生标题栏调用；960×640 无横向溢出；无 JS/CSP 错误。
 - ✅ macOS Wails 窗口版可构建并成功启动进程；Windows amd64 客户端已交叉编译为 **PE32+ GUI** 单文件。
 - ⚠️ **本分支尚未在 Windows 11 实机运行验证**，也没有真实 iPhone + 真实 VTube Studio 可测。
 - ⚠️ **Windows 防火墙的 PowerShell 查询、UAC 提权、`netsh` 加规则这条路径只通过了交叉编译，未在 Windows 上实际点击过**；首次 Windows 验证请重点看 `%APPDATA%\VTSRelay\config.json`、防火墙卡片状态和 UAC 提示。
@@ -212,8 +221,11 @@ smooth = smooth + α × (target − smooth)
 | `requestIntervalMs` | 保活请求间隔 | 250–5000ms，默认 1000 |
 | `requestDuration` | 每次请求覆盖的秒数 | 0.5–10，默认 3 |
 | `pluginName` / `pluginDeveloper` | 向 VTS 申请的插件身份 | 各 3–32 字符，默认 GoRelay / GoRelay Local |
+| `theme` | 外观模式：`system` 跟随系统、`light` 浅色、`dark` 深色 | 默认 `system` |
 | `enabled` | 下次启动是否自动开始 | 默认 true；暂停后为 false |
 | `authToken` | VTS 授权后自动写入；**不要分享** | 自动管理，可不手写 |
+
+`theme` 在配置页右下角的“外观”分段控件里立即切换，不需要点“保存并应用”，也不会重启 UDP / VTS 连接；程序同时缓存到前端 `localStorage`，用于下次启动时在配置读取完成前就绘制正确主题。`system` 模式会监听系统外观变化；切换主题时还会调用 Wails 的 `WindowSetLightTheme` / `WindowSetDarkTheme` / `WindowSetSystemDefaultTheme` 同步原生标题栏。
 
 `authToken` 只保存在本地配置文件中，不通过 Wails 前端状态返回。删除配置文件、在高级选项点“重置授权”，或换一台机器后，VTS 会重新询问授权。若旧版程序正在使用同一个 `config.json`，不要两个版本同时运行（会争用 UDP 端口并重复请求）。
 
@@ -256,7 +268,7 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 \
 
 ---
 
-## 8. 本地模拟与测试
+## 8. 本地测试
 
 ### 8.1 自动测试
 
@@ -267,18 +279,14 @@ go test -race ./...
 
 覆盖内容：
 
-- `internal/relay/*_test.go`：映射方向/角度回绕/平滑、UDP 包解析、官方请求字段、真实的假 iPhone UDP + 假 VTS WebSocket 端到端（授权、20 项注入、`faceFound=false`、暂停、token 复用、内置模拟器）。
-- `app_test.go`：旧配置迁移、损坏配置备份、配置保存/校验、UIState 不泄露 token、暂停时禁止模拟、日志清空、重置授权、启动警告。
+- `internal/relay/*_test.go`：映射方向/角度回绕/平滑、UDP 包解析、官方请求字段、`SimulatedTracking` 的 52 个 blendshape、真实的假 iPhone UDP + 假 VTS WebSocket 端到端（授权、20 项注入、`faceFound=false`、暂停、token 复用）。
+- `app_test.go`：旧配置迁移、损坏配置备份、配置保存/校验、UIState 不泄露 token、主题设置持久化且不重启转发、日志清空、重置授权、启动警告。
 - `internal/firewall/firewall_other_test.go`：非 Windows 平台状态和 `ErrUnsupported`。
-- 前端没有进入 `go test`：开发时使用无头 Edge + mock Wails 桥接做了交互验证（配置/日志页、校验、保存、暂停、模拟、防火墙状态、复制/清空日志、960×640 布局）。
+- 前端没有进入 `go test`：开发时使用无头 Edge + mock Wails 桥接做了交互验证（配置/日志页、校验、保存、暂停、主题切换、防火墙状态、复制/清空日志、960×640 布局）。
 
-### 8.2 界面里的“模拟输入”
+### 8.2 完整回环联调（假 iPhone + 假 VTS + 真客户端）
 
-在配置页顶部点 **模拟输入**（需要先处于“正在转发”状态）。内置模拟器以 60 帧/秒生成包含完整 52 个 ARKit 通道、头部和眼球旋转的包，只用于本机验证映射、平滑和状态显示。不需要 iPhone/VTS；没有 VTS 时“转发”帧率为 0，状态栏会显示模拟输入。别在接真 iPhone 时同时开启。
-
-### 8.3 完整回环联调（假 iPhone + 假 VTS + 真客户端）
-
-准备一个空闲端口布局：模拟 iPhone 占 UDP `21412`，GoRelay 监听 UDP `21413`，模拟 VTS WebSocket 占 TCP `18001`。复制 [sim-config.example.json](sim-config.example.json) 为 `sim-config.json`，开三个终端：
+客户端已移除“模拟输入”按钮。下面的 `cmd/sim` 和 `cmd/mockvts` 只是开发用的假设备：`cmd/sim` 占 UDP `21412`，GoRelay 监听 UDP `21413`，模拟 VTS WebSocket 占 TCP `18001`。复制 [sim-config.example.json](sim-config.example.json) 为 `sim-config.json`，开三个终端：
 
 ```bash
 # 终端 1：假 PC VTube Studio（自动同意插件授权、打印注入计数）
@@ -294,11 +302,11 @@ go run -tags production . -config "$PWD/sim-config.json"
 
 预期：`mockvts` 打印“插件认证成功”，之后每秒出现“注入 #60/#120/...、faceFound=true、参数 20 项”；客户端状态显示“转发中”、输入/转发 60.0 帧/秒。接真 iPhone 时不要运行 `cmd/sim`。
 
-### 8.4 本次分支验证记录
+### 8.3 本次分支验证记录
 
 - 原生 mac 窗口：Wails 进程可成功启动并保持运行（自动化环境无辅助功能权限，未抓取窗口截图）。
 - Windows 交叉编译：`dist/vts-relay.exe` 为 `PE32+ executable (GUI) x86-64`，大小约 11 MB；`CGO_ENABLED=0`。
-- 模拟 Wails 桥接的 UI 测试：初始“转发中”，配置保存后 13 条日志正常，防火墙按钮从“允许通过防火墙”切换为“重新应用规则”，日志复制含 13 行，清空后显示空状态；960×640 无横向溢出；无控制台错误。
+- 模拟 Wails 桥接的 UI 测试：浅色启动，切换深色 / 跟随系统后原生主题调用正确，`prefers-color-scheme` 变暗/变亮时系统模式自动跟随；配置保存后 11 条日志正常，防火墙按钮从“允许通过防火墙”切换为“重新应用规则”，日志复制含 11 行，清空后显示空状态；960×640 无横向溢出；页面无“模拟”文案或按钮、无旧人脸/图表元素；无控制台错误。
 - 真实 Windows 防火墙/UAC/`netsh`、真实 WebView2 窗口、真实 iPhone/VTS 尚未验证，见第 1 节。
 
 ---
@@ -347,7 +355,7 @@ go run -tags production . -config "$PWD/sim-config.json"
 │   ├── app.js
 │   ├── style.css
 │   └── favicon.svg
-├── internal/relay/          # UDP、VTS WS、映射、平滑、模拟器、生命周期
+├── internal/relay/          # UDP、VTS WS、映射、平滑、生命周期（及 cmd/sim 用的数据生成器）
 ├── internal/firewall/       # Windows 防火墙检测、UAC 助手、规则管理
 ├── cmd/sim/                 # 假 iPhone（UDP 回包）
 ├── cmd/mockvts/             # 假 PC VTS（WS 插件 API）

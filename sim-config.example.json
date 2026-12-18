@@ -9,5 +9,6 @@
   "requestDuration": 3,
   "pluginName": "GoRelay",
   "pluginDeveloper": "GoRelay Local",
+  "theme": "system",
   "enabled": true
 }

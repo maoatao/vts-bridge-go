@@ -15,6 +15,9 @@ func TestDefaultConfigValidates(t *testing.T) {
 	if !cfg.Enabled {
 		t.Error("default Enabled = false, want true")
 	}
+	if cfg.Theme != ThemeSystem {
+		t.Errorf("default Theme = %q, want %q", cfg.Theme, ThemeSystem)
+	}
 }
 
 func TestConfigRejectsBadValues(t *testing.T) {
@@ -37,6 +40,7 @@ func TestConfigRejectsBadValues(t *testing.T) {
 		{"request duration", func(c *Config) { c.RequestDuration = 11 }, "持续时间"},
 		{"plugin name", func(c *Config) { c.PluginName = "ab" }, "插件名称"},
 		{"developer", func(c *Config) { c.PluginDeveloper = "" }, "开发者名称"},
+		{"theme", func(c *Config) { c.Theme = "blue" }, "主题"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -105,7 +109,7 @@ func TestLoadConfigKeepsDefaultsForNewFields(t *testing.T) {
 	if cfg.IOSIP != "192.168.1.25" || cfg.Smoothing != 0 {
 		t.Errorf("given fields not applied: %+v", cfg)
 	}
-	if cfg.IOSPort != DefaultIOSPort || cfg.VTSURL != DefaultVTSURL || cfg.PluginName != DefaultPluginName {
+	if cfg.IOSPort != DefaultIOSPort || cfg.VTSURL != DefaultVTSURL || cfg.PluginName != DefaultPluginName || cfg.Theme != ThemeSystem {
 		t.Errorf("missing fields did not keep defaults: %+v", cfg)
 	}
 }

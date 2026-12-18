@@ -9,12 +9,15 @@ The full documentation is in Chinese: **[README.md](README.md)**.
 The browser dashboard has been replaced by a Wails v2 desktop client using the system WebView2 runtime:
 
 - native window with only two pages: **配置 (Settings)** and **日志 (Logs)**;
-- no face preview, charts, dashboard cards, or HTTP web console;
+- no face preview, charts, dashboard cards, HTTP web console, or built-in simulator;
+- Apple-style grouped settings UI with light, dark and follow-system appearance modes (system blue accent; native title bar synced);
 - one-click Windows Firewall allow button (UAC prompt) that adds a program-scoped inbound UDP rule;
 - config moves to the user config directory (`%APPDATA%\VTSRelay\config.json` on Windows); an old `config.json` in the working/exe directory is imported automatically when the new file is absent;
 - the Go relay core is unchanged.
 
 ![Settings](docs/screenshots/client-config.png)
+
+Dark mode and the logs page are shown in [README.md](README.md).
 
 ## Run
 
@@ -47,7 +50,7 @@ For local macOS development use a C toolchain and `go build -tags production -o 
 ## Verification status
 
 - Go unit, race, relay end-to-end and app-controller tests pass.
-- The frontend was exercised in headless Edge with a mocked Wails bridge: config/log pages, validation, save, pause/resume, simulator, firewall state change, log copy/clear and a 960×640 window without horizontal overflow.
+- The frontend was exercised in headless Edge with a mocked Wails bridge: config/log pages, validation, save, pause/resume, light/dark/follow-system theme switching (including `prefers-color-scheme` changes and native-theme calls), firewall state change, log copy/clear and a 960×640 window without horizontal overflow.
 - The Wails window launches on macOS; the Windows executable cross-compiles as a single GUI PE32+ file.
 - **Not verified here:** this Wails build on a real Windows 11 host, real WebView2 window behavior, the PowerShell/UAC/netsh firewall path on Windows, and a real iPhone + VTube Studio. The previous v1.0 web build's network path was verified on Windows 11 by the user; this client should be checked again on Windows before release.
 

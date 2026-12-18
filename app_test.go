@@ -137,8 +137,23 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 		t.Errorf("invalid save changed config: before=%+v after=%+v", before, after)
 	}
 
-	if _, err := app.SetSimulate(true); err == nil {
-		t.Error("SetSimulate(true) while paused should fail")
+	logsBeforeTheme := len(app.GetState().Logs)
+	themed, err := app.SetTheme(relay.ThemeDark)
+	if err != nil {
+		t.Fatalf("SetTheme: %v", err)
+	}
+	if themed.Config.Theme != relay.ThemeDark || themed.Enabled || themed.Config.ListenPort != 21413 {
+		t.Errorf("SetTheme did not preserve relay state: %+v", themed)
+	}
+	if len(themed.Logs) != logsBeforeTheme {
+		t.Error("SetTheme should not add log entries")
+	}
+	onDisk, _ = relay.LoadConfig(path)
+	if onDisk.Theme != relay.ThemeDark {
+		t.Errorf("theme was not persisted: %+v", onDisk)
+	}
+	if _, err := app.SetTheme("blue"); err == nil {
+		t.Error("SetTheme accepted an unsupported theme")
 	}
 
 	cleared := app.ClearLogs()
@@ -155,6 +170,9 @@ func TestAppStateConfigAndLogActions(t *testing.T) {
 	onDisk, _ = relay.LoadConfig(path)
 	if onDisk.AuthToken != "" {
 		t.Error("ResetAuth did not persist the cleared token")
+	}
+	if onDisk.Theme != relay.ThemeDark || onDisk.IOSIP != "192.168.1.77" {
+		t.Errorf("final config lost theme or address: %+v", onDisk)
 	}
 }
 

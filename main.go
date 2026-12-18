@@ -15,6 +15,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 
 	"gitee.com/maoatao/vts-bridge-go/internal/firewall"
+	"gitee.com/maoatao/vts-bridge-go/internal/relay"
 )
 
 // The whole frontend directory is embedded; no Node/Vite build step is needed.
@@ -50,23 +51,33 @@ func main() {
 		log.Fatalf("初始化内嵌界面失败: %v", err)
 	}
 
+	winOptions := &windows.Options{Theme: windows.SystemDefault}
+	macOptions := &mac.Options{}
+	background := &options.RGBA{R: 242, G: 242, B: 247, A: 255}
+	switch cfg.Theme {
+	case relay.ThemeDark:
+		winOptions.Theme = windows.Dark
+		macOptions.Appearance = mac.NSAppearanceNameDarkAqua
+		background = &options.RGBA{R: 28, G: 28, B: 30, A: 255}
+	case relay.ThemeLight:
+		winOptions.Theme = windows.Light
+		macOptions.Appearance = mac.NSAppearanceNameAqua
+		background = &options.RGBA{R: 242, G: 242, B: 247, A: 255}
+	}
+
 	err = wails.Run(&options.App{
 		Title:            "VTS Relay",
 		Width:            1120,
 		Height:           780,
 		MinWidth:         960,
 		MinHeight:        640,
-		BackgroundColour: &options.RGBA{R: 10, G: 15, B: 17, A: 255},
+		BackgroundColour: background,
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup,
 		OnShutdown:       app.shutdown,
 		Bind:             []interface{}{app},
-		Windows: &windows.Options{
-			Theme: windows.Dark,
-		},
-		Mac: &mac.Options{
-			Appearance: mac.NSAppearanceNameDarkAqua,
-		},
+		Windows:          winOptions,
+		Mac:              macOptions,
 	})
 	if err != nil {
 		log.Printf("桌面客户端退出: %v", err)

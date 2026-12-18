@@ -40,7 +40,6 @@ type UIState struct {
 	IOS        relay.IOSStatus    `json:"ios"`
 	VTS        relay.VTSStatus    `json:"vts"`
 	Input      relay.InputStatus  `json:"input"`
-	Simulate   bool               `json:"simulate"`
 	Logs       []relay.LogEntry   `json:"logs"`
 	Firewall   firewall.Status    `json:"firewall"`
 }
@@ -121,7 +120,6 @@ func (a *App) buildState() UIState {
 		IOS:        s.IOS,
 		VTS:        s.VTS,
 		Input:      s.Input,
-		Simulate:   s.Simulate,
 		Logs:       logs,
 		Firewall:   fw,
 	}
@@ -153,8 +151,10 @@ func (a *App) SetEnabled(enabled bool) (UIState, error) {
 	return a.buildState(), nil
 }
 
-func (a *App) SetSimulate(enabled bool) (UIState, error) {
-	if err := a.bridge.SetSimulate(enabled); err != nil {
+// SetTheme changes and persists the appearance preference immediately. Unlike
+// SaveConfig it does not restart the relay loops.
+func (a *App) SetTheme(theme string) (UIState, error) {
+	if err := a.bridge.SetTheme(theme); err != nil {
 		return a.buildState(), err
 	}
 	return a.buildState(), nil

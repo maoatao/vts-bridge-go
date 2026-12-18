@@ -22,7 +22,10 @@ const (
 	DefaultRequestDuration   = 3.0
 	DefaultPluginName        = "GoRelay"
 	DefaultPluginDeveloper   = "GoRelay Local"
-	DefaultWebAddr           = "127.0.0.1:8787"
+	ThemeSystem              = "system"
+	ThemeLight               = "light"
+	ThemeDark                = "dark"
+	DefaultTheme             = ThemeSystem
 
 	MinSmoothing = 0.0
 	MaxSmoothing = 0.95
@@ -45,6 +48,7 @@ type Config struct {
 	RequestDuration   float64 `json:"requestDuration"`
 	PluginName        string  `json:"pluginName"`
 	PluginDeveloper   string  `json:"pluginDeveloper"`
+	Theme             string  `json:"theme"`
 	Enabled           bool    `json:"enabled"`
 	AuthToken         string  `json:"authToken,omitempty"`
 }
@@ -61,6 +65,7 @@ type PublicConfig struct {
 	RequestDuration   float64 `json:"requestDuration"`
 	PluginName        string  `json:"pluginName"`
 	PluginDeveloper   string  `json:"pluginDeveloper"`
+	Theme             string  `json:"theme"`
 	Enabled           bool    `json:"enabled"`
 	HasAuthToken      bool    `json:"hasAuthToken"`
 }
@@ -77,6 +82,7 @@ func DefaultConfig() Config {
 		RequestDuration:   DefaultRequestDuration,
 		PluginName:        DefaultPluginName,
 		PluginDeveloper:   DefaultPluginDeveloper,
+		Theme:             DefaultTheme,
 		Enabled:           true,
 	}
 }
@@ -93,6 +99,7 @@ func (c Config) Public() PublicConfig {
 		RequestDuration:   c.RequestDuration,
 		PluginName:        c.PluginName,
 		PluginDeveloper:   c.PluginDeveloper,
+		Theme:             c.Theme,
 		Enabled:           c.Enabled,
 		HasAuthToken:      c.AuthToken != "",
 	}
@@ -106,6 +113,20 @@ func (c *Config) Normalize() {
 	}
 	c.PluginName = strings.TrimSpace(c.PluginName)
 	c.PluginDeveloper = strings.TrimSpace(c.PluginDeveloper)
+	c.Theme = strings.ToLower(strings.TrimSpace(c.Theme))
+	if c.Theme == "" {
+		c.Theme = DefaultTheme
+	}
+}
+
+// ValidateTheme accepts only the three appearance modes exposed by the client.
+func ValidateTheme(theme string) error {
+	switch theme {
+	case ThemeSystem, ThemeLight, ThemeDark:
+		return nil
+	default:
+		return fmt.Errorf("主题必须是 system、light 或 dark")
+	}
 }
 
 // Validate checks every value before it reaches the network loops or the disk.
@@ -148,6 +169,9 @@ func (c Config) Validate() error {
 	}
 	if strings.ContainsAny(c.PluginName+c.PluginDeveloper, "\r\n\t") {
 		return fmt.Errorf("插件名称和开发者名称不能包含控制字符")
+	}
+	if err := ValidateTheme(c.Theme); err != nil {
+		return err
 	}
 	if len(c.AuthToken) > 256 {
 		return fmt.Errorf("授权令牌过长")
