@@ -4,7 +4,9 @@ A small Windows desktop relay that forwards iPhone VTube Studio face tracking to
 
 The full documentation is in Chinese: **[README.md](README.md)**.
 
-## What changed in this branch
+Version history: [docs/releases/README.md](docs/releases/README.md).
+
+## What changed
 
 The browser dashboard has been replaced by a Wails v2 desktop client using the system WebView2 runtime:
 

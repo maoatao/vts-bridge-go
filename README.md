@@ -4,7 +4,7 @@
 
 iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网发送 UDP 面捕数据。VTube Studio Bridge 监听这份数据，做必要的参数映射和平滑，再通过 VTube Studio 公开的 WebSocket 插件 API 注入电脑端模型。
 
-本分支（`feature/wails-client`）把原来的浏览器控制台换成了 **Wails v2 桌面窗口**：
+桌面客户端版本把原来的浏览器控制台换成了 **Wails v2 桌面窗口**：
 
 - 只有 **中转配置**、**运行日志** 和 **应用设置** 三个页面，不再有人脸预览、曲线图和宣传页式首页；
 - 提供 **浅色 / 深色 / 跟随系统** 三种外观模式，主题设置独立保存、立即生效，并同步原生标题栏；
@@ -15,6 +15,8 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 - 连接地址上下排列：iPhone 地址、第一段说明、PC 地址、第二段说明；网络放行卡片移到页面最下方并横向平铺；
 - Windows 与 macOS 都保留系统原生的窗口控制按钮，但清空原生窗口标题文字（Windows 同时隐藏标题栏图标），避免与侧栏的应用图标和名称重复；
 - 配置改存用户配置目录，并自动导入旧版 `config.json`；应用图标采用蓝底双箭头，Windows exe 已嵌入自定义图标与 DPI 清单。
+
+各版本的变更记录见 [docs/releases/README.md](docs/releases/README.md)。
 
 **浅色**
 
@@ -420,7 +422,9 @@ go run -tags production . -config "$PWD/sim-config.json"
 ├── scripts/build-windows.sh
 ├── scripts/build-macos-app.sh
 ├── build/macos/Info.plist    # macOS 本地预览 .app 的 Info.plist 模板
-├── docs/screenshots/
+├── docs/
+│   ├── screenshots/
+│   └── releases/            # 各版本变更记录与总目录
 └── dist/                    # 本地构建产物（已忽略，不提交；发布用 Release 附件）
 ```
 
