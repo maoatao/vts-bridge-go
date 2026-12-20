@@ -1,5 +1,13 @@
 # VTube Studio Bridge
 
+[![Go 1.21+](https://img.shields.io/badge/Go-1.21%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Wails v2.8.2](https://img.shields.io/badge/Wails-v2.8.2-DF234F?style=flat-square&logo=wails&logoColor=white)](https://wails.io/)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6?style=flat-square)](https://www.microsoft.com/windows/)
+[![Version v1.1.1](https://img.shields.io/badge/version-v1.1.1-2F81F7?style=flat-square)](docs/releases/README.md)
+[![License MIT](https://img.shields.io/badge/license-MIT-3DA639?style=flat-square)](LICENSE)
+
+**简体中文** | [English](README.en.md)
+
 **iPhone VTube Studio → PC VTube Studio 的极简面捕 UDP 中转工具，Windows 桌面客户端版。**
 
 iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网发送 UDP 面捕数据。VTube Studio Bridge 监听这份数据，做必要的参数映射和平滑，再通过 VTube Studio 公开的 WebSocket 插件 API 注入电脑端模型。
@@ -270,7 +278,7 @@ smooth = smooth + α × (target − smooth)
 
 | 字段 | 说明 | 范围 / 默认 |
 | --- | --- | --- |
-| `iosIP` | iPhone 的 IPv4/IPv6 地址；空字符串表示只监听、不主动请求 | 默认空 |
+| `iosIP` | iPhone 的 IPv4/IPv6 地址；为空时应用保持暂停，开始按钮不可用 | 默认空 |
 | `iosPort` | iPhone 的 UDP 监听端口，界面不开放 | 固定使用官方默认 21412 |
 | `listenPort` | 本机接收面捕包的起始端口；被占用时启动时自动往后顺延，实际端口写入请求包并回写本字段 | 默认 21412；可手工编辑 config.json 改变起始值 |
 | `vtsURL` | PC VTube Studio WebSocket 地址；界面只填 IP，保存时固定拼成 `ws://<IP>:8001` | 默认 `ws://127.0.0.1:8001` |
