@@ -51,7 +51,12 @@ func main() {
 		log.Fatalf("初始化内嵌界面失败: %v", err)
 	}
 
-	winOptions := &windows.Options{Theme: windows.SystemDefault}
+	// The title bar icon duplicates the sidebar brand, so hide it on Windows.
+	// The title text is cleared through the Wails runtime on both platforms.
+	winOptions := &windows.Options{
+		Theme:             windows.SystemDefault,
+		DisableWindowIcon: true,
+	}
 	macOptions := &mac.Options{}
 	background := &options.RGBA{R: 242, G: 242, B: 247, A: 255}
 	switch cfg.Theme {

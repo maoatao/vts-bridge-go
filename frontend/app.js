@@ -32,7 +32,7 @@
     pollTimer: null,
     themeMode: 'system',
     nativeThemeMode: null,
-    macTitleCleared: false
+    nativeTitleCleared: false
   };
 
   const VIEW_META = {
@@ -55,16 +55,14 @@
     return api[method](...args);
   }
 
-  function clearMacWindowTitle(platform) {
-    if (view.macTitleCleared) return;
-    const isMac = platform === 'darwin' || (platform === undefined && /Mac/i.test(navigator.platform || navigator.userAgent || ''));
-    if (!isMac) return;
+  function clearNativeWindowTitle() {
+    if (view.nativeTitleCleared) return;
     const runtime = window.runtime;
     if (runtime && typeof runtime.WindowSetTitle === 'function') {
-      // The macOS traffic lights sit next to this title; the sidebar already
-      // carries the app name, so leave the native title bar text empty.
+      // The sidebar already carries the app icon and name, so leave the native
+      // title bar text empty on both Windows and macOS.
       runtime.WindowSetTitle('');
-      view.macTitleCleared = true;
+      view.nativeTitleCleared = true;
     }
   }
 
@@ -554,7 +552,7 @@
     el.sideVersion.textContent = 'v' + (s.version || '—');
     el.appVersion.textContent = 'v' + (s.version || '—');
     document.title = s.enabled ? `${pillText} · VTube Studio Bridge` : 'VTube Studio Bridge';
-    if (s.platform === 'darwin') clearMacWindowTitle('darwin');
+    clearNativeWindowTitle();
 
     renderStatusLine(s);
     renderNotice(s);
@@ -819,7 +817,7 @@
 
   setActiveView('config');
   setSmoothingDisplay();
-  clearMacWindowTitle();
+  clearNativeWindowTitle();
   updateSaveUI();
   poll();
 })();

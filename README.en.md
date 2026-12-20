@@ -9,7 +9,7 @@ The full documentation is in Chinese: **[README.md](README.md)**.
 The browser dashboard has been replaced by a Wails v2 desktop client using the system WebView2 runtime:
 
 - native window with three sidebar pages: **中转配置**, **运行日志** and **应用设置**;
-- on macOS the traffic-light controls stay while the native window title text is cleared so it does not repeat the sidebar brand;
+- on both Windows and macOS the native window controls stay while the title text is cleared (Windows also hides the title-bar icon) so it does not repeat the sidebar brand;
 - no face preview, charts, dashboard cards, HTTP web console, or built-in simulator;
 - Apple-style grouped settings UI with light, dark and follow-system appearance modes (system blue accent; native title bar synced);
 - one-click Windows Firewall allow button (UAC prompt) that adds a program-scoped inbound UDP rule;
