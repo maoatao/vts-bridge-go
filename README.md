@@ -34,7 +34,7 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 
 ![应用设置](docs/screenshots/client-settings.png)
 
-> 截图来自无头浏览器 + 模拟 Wails 桥接的界面验证环境；数据为演示数据。界面采用分组卡片与系统蓝色主按钮，不再使用深色背景 + 绿色按钮的旧风格，也不再包含模拟输入。
+> 客户端界面截图来自无头浏览器 + 模拟 Wails 桥接的界面验证环境；数据为演示数据。下文「使用指南」中的 PC / iPhone 设置截图来自实际使用界面。界面采用分组卡片与系统蓝色主按钮，不再使用深色背景 + 绿色按钮的旧风格，也不再包含模拟输入。
 
 ---
 
@@ -57,18 +57,53 @@ iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网�
 ## 2. 快速开始（Windows 11）
 
 1. 从 Release 下载 Windows 附件（当前版本为 `VTubeStudioBridge_1.1.1_windows_amd64.exe`），双击运行；也可以从源码构建。出现的是程序窗口，不再自动打开浏览器。
-2. PC 端 VTube Studio：设置里打开 **“允许插件 API 访问 / Allow Plugin API access”**。
-3. iPhone 端 VTube Studio：设置最下方打开 **“3rd Party PC Clients / 第三方 PC 客户端”**，记下手机 IP 和端口（默认 `21412`）。手机与 PC 必须在同一局域网。
+2. PC 端 VTube Studio：在插件设置里打开 **“开启API（允许安装插件） / Allow Plugin API access”**，确认端口为 `8001`。
+3. iPhone 端 VTube Studio：设置最下方打开 **“第三方 PC 客户端”** → 打开 **“激活”** → 点击 **“显示 IP”**，记下手机 IPv4 和端口（默认 `21412`）。手机与 PC 必须在同一局域网。
 4. 在客户端 **中转配置** 页填写：
    - **iPhone 地址**：手机显示的 IPv4 地址；
    - **PC 地址**：通常为 `127.0.0.1`；VTube Studio 在另一台电脑上时填那台电脑的 IP；
    - 点击右下角 **保存并应用**。第一次填写 iPhone 地址并保存后，转发会自动开始，不需要再点“开始转发”。
-5. 首次连接 VTube Studio 时会弹出插件授权窗口（插件身份固定为 **VTube Studio Bridge / vts-bridge-go@maoatao**），点击 **Allow**。顶部状态应变为“转发中”。
+5. 首次连接 VTube Studio 时会弹出插件授权窗口（插件身份固定为 **VTube Studio Bridge / vts-bridge-go@maoatao**），点击 **允许 / Allow**。顶部状态应变为“转发中”。**如果授权后未生效：请退出并重启对应端的 VTube Studio 应用（PC 端或 iPhone 端），再回到本客户端重新开始转发。**
 6. 如果状态是“已请求，等待回包”或一直没有数据：
    - 看页面下方 **网络放行** 卡片；
    - 如果是“尚未放行”，点击 **允许通过防火墙**，在 UAC 提示中允许管理员操作；
    - 请确认 Windows 当前网络为“专用网络”，并且手机与 PC 在同一个 Wi-Fi/子网。
 7. 想看事件：点左侧 **运行日志**。中转配置页和运行日志页的内容会持续自动刷新。
+
+### 使用指南（带截图）
+
+下面的截图来自 Windows PC + iPhone 的实际界面；图中的 `10.0.0.199` 只是示例 IP。
+
+**1. PC 端 VTube Studio：开启插件 API**
+
+打开 PC 端 VTube Studio 的插件设置，打开 **“开启API（允许安装插件）”** 开关，确认端口为 `8001`。看到 **“API 已就绪”**、API 网址 `ws://0.0.0.0:8001` 即表示可以连接；插件连上后，界面会显示“插件已连接：1”。
+
+<img src="docs/screenshots/guide-pc-vts-api.png" width="560" alt="PC 端 VTube Studio 插件 API 设置">
+
+**2. iPhone 端 VTube Studio：开启第三方 PC 客户端并查看 IP**
+
+在 iPhone 端 VTube Studio 设置最下方找到 **“第三方 PC 客户端”**，打开 **“激活”**，再点 **“显示 IP”**。弹窗会显示端口（默认 `21412`）和 iPhone 的 IPv4 地址；把这个 IPv4 填到本客户端的 **iPhone 地址**。
+
+<p>
+  <img src="docs/screenshots/guide-iphone-ip.jpg" width="300" alt="iPhone 端显示 IP 与端口">
+  <img src="docs/screenshots/guide-iphone-third-party.jpg" width="300" alt="iPhone 端第三方 PC 客户端已激活">
+</p>
+
+本客户端开始转发后，iPhone 端状态应显示 **“已连接的客户端：1”**。
+
+**3. Windows 首次运行：允许防火墙提示**
+
+首次启动 `VTubeStudioBridge_*.exe` 时，Windows 安全中心可能弹出“是否要允许公共网络和专用网络访问此应用？”的提示。确认文件名是本项目后点击 **“允许”**。如果误点了取消，再到客户端的 **网络放行** 卡片点 **“允许通过防火墙”**，或到 Windows 防火墙手动放行当前 exe。
+
+<img src="docs/screenshots/guide-windows-firewall.png" width="560" alt="Windows 安全中心首次运行防火墙提示">
+
+**4. 在客户端保存地址并允许插件授权**
+
+在 **中转配置** 页面填写 iPhone 地址和 PC 地址。PC 地址在本机运行时填 `127.0.0.1`，VTube Studio 在另一台电脑时填那台电脑的 IP。点击 **保存并应用** 后，第一次连接会弹出 VTube Studio 插件授权窗口；插件名称为 **VTube Studio Bridge**，开发者名称为 **vts-bridge-go@maoatao**，核对后点击 **“允许”**。
+
+<img src="docs/screenshots/guide-vts-allow.jpg" width="480" alt="VTube Studio 插件授权弹窗">
+
+> **⚠️ 授权后未生效？** 无论 PC 端还是 iPhone 端的 VTube Studio，如果授权后仍未生效，请退出并重启对应端的 VTube Studio 应用（PC 端重启电脑上的 VTube Studio，iPhone 端上滑关闭后重新打开），再回到本客户端重新开始转发。
 
 界面只保留 **iPhone 地址** 和 **PC 地址** 两个网络输入，不开放容易填错的端口/协议：
 
@@ -124,7 +159,7 @@ Windows 上监听 UDP 端口后，iPhone 的回包可能被 Windows Defender 防
   - 规则名：`VTube Studio Bridge UDP-In`
 - 规则按程序添加，**不是写死端口**，所以本机监听端口自动顺延后不需要重新放行。
 - 程序平时不以管理员身份运行，也不需要一直提权；UAC 只用于添加规则的那一次操作。
-- 规则添加时会顺带清理旧版本使用的 `VTube Studio Relay UDP-In` 规则，避免遗留旧规则。
+- 规则添加时会顺带清理旧版本使用的 `VTS Relay UDP-In` 规则，避免遗留旧规则。
 - 如果移动了 exe 的位置，回到中转配置页点 **重新应用规则** 即可刷新路径。
 - 规则只对“专用 / 域”网络生效。若 Windows 把当前 Wi-Fi 识别为“公用网络”，需要在 Windows 网络设置里改为“专用网络”，规则才会应用。
 - 第三方防火墙（火绒、360、公司终端防护等）不受 Windows 防火墙 API 控制，仍可能需要手动放行。
@@ -359,8 +394,9 @@ go run -tags production . -config "$PWD/sim-config.json"
 | 现象 | 排查 |
 | --- | --- |
 | 窗口空白、一直显示“后台未响应” | 等待 1–2 秒看是否恢复；确认不是从源码用“单文件运行配置”启动（见第 7 节 GoLand 提示）；Windows 上确认 WebView2 Runtime 存在。重启客户端，再看日志页。 |
-| 顶部“VTube Studio 未连接” | 启动 PC VTube Studio；确认“允许插件 API 访问”已打开；检查 PC 地址是否正确（插件 API 固定连 `ws://该IP:8001`）；查看中转配置页黄色/红色提示与运行日志。 |
+| 顶部“VTube Studio 未连接” | 启动 PC VTube Studio；确认“开启API（允许安装插件）”已打开；检查 PC 地址是否正确（插件 API 固定连 `ws://该IP:8001`）；查看中转配置页黄色/红色提示与运行日志。 |
 | “等待 VTube Studio 授权”一直不动 | 切到 PC 的 VTube Studio 窗口，看是否被遮挡了 Allow 弹窗；如果之前点了 Deny，页面会提示，先暂停再开始转发重试。 |
+| 已经点“允许”，但授权后未生效 | **无论 PC 端还是 iPhone 端的 VTube Studio，请退出并重启对应端的 VTube Studio 应用**，再回到本客户端重新开始转发。确认 PC 端“插件已连接：1”、iPhone 端“已连接的客户端：1”。 |
 | “已请求，等待回包” / “还没有收到 iPhone 回包” | 手机与 PC 同一 Wi-Fi；iPhone 已开启第三方 PC 客户端；iPhone 地址/端口正确；先在“网络放行”卡片点“允许通过防火墙”；Windows 网络设为“专用网络”；确认 Windows 防火墙或第三方安全软件没有拦截。 |
 | 防火墙按钮点击后没反应/报错 | 检查 UAC 是否被取消；Windows 不是专用/域网络；公司策略或第三方防火墙可能禁止 `netsh`；把报错日志保留。如果 `netsh` 添加失败，可手动放行所下载 exe 的 UDP 入站。 |
 | 已放行但 iPhone 还是没有回包 | 可能你之前手动放行的是旧端口/其他程序；尝试“重新应用规则”；也检查手机热点、Wi-Fi 隔离、路由器 AP 隔离。 |

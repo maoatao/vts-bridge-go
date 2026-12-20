@@ -33,6 +33,8 @@ Dark mode and the logs page are shown in [README.md](README.md).
 
 Download the Windows asset from the Release (currently `VTubeStudioBridge_1.1.1_windows_amd64.exe`) and double-click it on Windows 11. Enable the VTube Studio plugin API on PC and **3rd Party PC Clients** on the iPhone VTube Studio app, fill in the iPhone IP and the PC VTube Studio IP (usually `127.0.0.1`), and save. The first valid save starts forwarding automatically and triggers the VTube Studio **Allow** popup; future launches restore the saved state. If the firewall card says the rule is missing, click **允许通过防火墙** and confirm the UAC prompt.
 
+If authorization does not take effect after clicking **Allow**, fully restart the VTube Studio app on the affected side (PC or iPhone), then resume forwarding in this client. Screenshot-based setup steps are in [README.md](README.md).
+
 The old `http://127.0.0.1:8787` page no longer exists.
 
 ## Build
