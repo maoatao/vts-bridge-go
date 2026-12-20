@@ -66,6 +66,18 @@
     }
   }
 
+  function openExternalLink(event) {
+    const href = event.currentTarget.getAttribute('href') || '';
+    if (!/^https:\/\//.test(href)) return;
+    event.preventDefault();
+    const runtime = window.runtime;
+    if (runtime && typeof runtime.BrowserOpenURL === 'function') {
+      runtime.BrowserOpenURL(href);
+    } else if (typeof window.open === 'function') {
+      window.open(href, '_blank', 'noopener,noreferrer');
+    }
+  }
+
   function errorText(err) {
     if (!err) return '操作失败，请稍后重试';
     if (typeof err === 'string') return err;
@@ -789,6 +801,7 @@
     if (el.autoScroll.checked) scrollLogsToBottom();
   });
   for (const button of themeButtons) button.addEventListener('click', onThemeClick);
+  for (const link of document.querySelectorAll('.project-link')) link.addEventListener('click', openExternalLink);
   el.viewConfig.addEventListener('submit', onSave);
   el.viewConfig.addEventListener('input', onFormInput);
   el.btnFactoryReset.addEventListener('click', openResetModal);
