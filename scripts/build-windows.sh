@@ -4,7 +4,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-version="${VERSION:-1.1.0}"
+version="${VERSION:-1.1.1}"
 artifact_name="VTubeStudioBridge_${version}_windows_amd64.exe"
 artifact_path="dist/${artifact_name}"
 mkdir -p dist

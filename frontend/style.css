@@ -1316,6 +1316,24 @@ input[type="range"]::-moz-range-thumb {
   line-height: 1.6;
 }
 
+.project-links {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.project-link {
+  width: fit-content;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.project-link:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .savebar {
   display: flex;
   flex: 0 0 auto;
