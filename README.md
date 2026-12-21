@@ -8,7 +8,7 @@
 
 **简体中文** | [English](README.en.md)
 
-**仓库地址：** [https://gitee.com/maoatao/vts-bridge-go](https://gitee.com/maoatao/vts-bridge-go) · [https://github.com/maoatao/vts-bridge-go](https://github.com/maoatao/vts-bridge-go)
+**仓库地址：** [Gitee](https://gitee.com/maoatao/vts-bridge-go) · [GitHub](https://github.com/maoatao/vts-bridge-go)
 
 **iPhone VTube Studio → PC VTube Studio 的极简面捕 UDP 中转工具，Windows 桌面客户端版。**
 

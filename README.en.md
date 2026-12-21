@@ -8,7 +8,7 @@
 
 [简体中文](README.md) | **English**
 
-**Repositories:** [https://gitee.com/maoatao/vts-bridge-go](https://gitee.com/maoatao/vts-bridge-go) · [https://github.com/maoatao/vts-bridge-go](https://github.com/maoatao/vts-bridge-go)
+**Repositories:** [Gitee](https://gitee.com/maoatao/vts-bridge-go) · [GitHub](https://github.com/maoatao/vts-bridge-go)
 
 A minimal Windows desktop relay that forwards iPhone VTube Studio face tracking to the PC VTube Studio plugin API over a LAN.
 
