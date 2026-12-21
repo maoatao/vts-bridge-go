@@ -8,6 +8,8 @@
 
 [简体中文](README.md) | **English**
 
+**Repositories:** [https://gitee.com/maoatao/vts-bridge-go](https://gitee.com/maoatao/vts-bridge-go) · [https://github.com/maoatao/vts-bridge-go](https://github.com/maoatao/vts-bridge-go)
+
 A minimal Windows desktop relay that forwards iPhone VTube Studio face tracking to the PC VTube Studio plugin API over a LAN.
 
 After **3rd Party PC Clients** is enabled in iPhone VTube Studio, the iPhone sends UDP tracking data to the LAN. VTube Studio Bridge listens for it, applies the required parameter mapping and smoothing, and injects the result into the desktop model through VTube Studio's public WebSocket plugin API.
