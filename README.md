@@ -10,6 +10,8 @@
 
 **仓库地址：** [Gitee](https://gitee.com/maoatao/vts-bridge-go) · [GitHub](https://github.com/maoatao/vts-bridge-go)
 
+**联系方式：** [maoatao@outlook.com](mailto:maoatao@outlook.com)
+
 **iPhone VTube Studio → PC VTube Studio 的极简面捕 UDP 中转工具，Windows 桌面客户端版。**
 
 iPhone 端 VTube Studio 开启“第三方 PC 客户端”后，会向局域网发送 UDP 面捕数据。VTube Studio Bridge 监听这份数据，做必要的参数映射和平滑，再通过 VTube Studio 公开的 WebSocket 插件 API 注入电脑端模型。
